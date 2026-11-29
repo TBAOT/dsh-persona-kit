@@ -102,6 +102,9 @@
   .cap-bar i{position:absolute;inset:0 auto 0 0;background:var(--dsw-alias-label-secondary);display:block}
   .cap-bar u{position:absolute;top:-2px;bottom:-2px;left:90%;width:1px;background:var(--dsw-alias-state-warn-primary);text-decoration:none}
   .cap-num{font-family:ui-monospace,Menlo,Consolas,monospace;white-space:nowrap}
+  .cap-input{width:58px;appearance:textfield;border:1px solid transparent;background:transparent;color:var(--dsw-alias-label-secondary);font-family:ui-monospace,Menlo,Consolas,monospace;font-size:10px;padding:0 2px;border-radius:2px}
+  .cap-input:hover{border-color:var(--dsw-alias-border-l2)}
+  .cap-input:focus{border-color:var(--dsw-alias-brand-primary);outline:none}
 
   .foot{display:flex;align-items:center;gap:12px;padding:7px 20px 9px;flex:0 0 auto;border-top:1px solid var(--dsw-alias-border-l1);font-size:10.5px;color:var(--dsw-alias-label-tertiary)}
   .foot .grow{flex:1}
@@ -156,9 +159,8 @@
       </div>
 
       <div class="caps">
-        <span class="cap"><b>用户画像</b><span class="cap-bar"><i style="width:2%"></i><u></u></span><span class="cap-num">1364 / 1375</span></span>
-        <span class="cap"><b>角色笔记</b><span class="cap-bar"><i style="width:98%"></i><u></u></span><span class="cap-num">2947 / 3000</span></span>
-        <button class="cap-edit">上限</button>
+        <span class="cap"><b>用户画像</b><span class="cap-bar"><i style="width:2%"></i><u></u></span><span class="cap-num">1364 / </span><input class="cap-input" value="1375"></span>
+        <span class="cap"><b>角色笔记</b><span class="cap-bar"><i style="width:98%"></i><u></u></span><span class="cap-num">2947 / </span><input class="cap-input" value="3000"></span>
       </div>
       <div class="foot">
         <button class="recall">召回 2 篇 / 236 字符</button>
@@ -205,9 +207,8 @@
       </div>
 
       <div class="caps">
-        <span class="cap"><b>用户画像</b><span class="cap-bar"><i style="width:2%"></i><u></u></span><span class="cap-num">27/1375</span></span>
-        <span class="cap"><b>角色笔记</b><span class="cap-bar"><i style="width:98%"></i><u></u></span><span class="cap-num">2947/3000</span></span>
-        <button class="cap-edit">上限</button>
+        <span class="cap"><b>用户画像</b><span class="cap-bar"><i style="width:2%"></i><u></u></span><span class="cap-num">27 / </span><input class="cap-input" value="1375"></span>
+        <span class="cap"><b>角色笔记</b><span class="cap-bar"><i style="width:98%"></i><u></u></span><span class="cap-num">2947 / </span><input class="cap-input" value="3000"></span>
       </div>
       <div class="foot">
         <button class="recall">召回 2 篇</button>
