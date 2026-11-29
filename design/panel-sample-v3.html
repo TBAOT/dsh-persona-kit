@@ -59,6 +59,12 @@
   .tab[aria-selected="true"]{color:var(--dsw-alias-label-primary);font-weight:600;border-bottom-color:var(--dsw-alias-brand-primary)}
   .tab:hover{color:var(--dsw-alias-label-primary)}
 
+  .fact-search{display:flex;align-items:center;gap:8px;padding:2px 20px 6px}
+  .fact-search input{flex:1;border:1px solid var(--dsw-alias-border-l1);background:transparent;color:inherit;border-radius:4px;padding:4px 8px;font:inherit;font-size:12px;outline:none}
+  .fact-search input:focus{border-color:var(--dsw-alias-brand-primary)}
+  .fact-search-count{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:10px;color:var(--dsw-alias-label-tertiary)}
+  .cap-edit{margin-left:auto;appearance:none;border:0;background:none;font:10px/1.6 inherit;color:var(--dsw-alias-label-tertiary);cursor:pointer;text-decoration:underline;text-decoration-style:dotted;text-underline-offset:2px}
+
   /* 事实：密度收紧，行间距 1.75，条间 6px */
   .facts{flex:1;min-height:0;overflow:auto;list-style:none;margin:0;padding:2px 20px 0}
   .fact{padding:6px 0 6px 10px;border-left:2px solid transparent;display:grid;grid-template-columns:1fr auto;column-gap:12px}
@@ -113,6 +119,10 @@
         <button class="tab" aria-selected="false">主题 57</button>
         <button class="tab" aria-selected="false">复盘</button>
       </div>
+      <div class="fact-search">
+        <input placeholder="在这一档里找…">
+        <span class="fact-search-count">2 / 6</span>
+      </div>
       <ul class="facts">
         <li class="fact">
           <p class="fact-text">发布窗口：周四 18:00 之后不发版，周末没人值守。</p>
@@ -147,7 +157,8 @@
       </ul>
       <div class="sheet-foot">
         <button class="add">+ 添加一条</button>
-        <button class="mode">整份文本</button>
+        <button class="mode">上限</button>
+        <button class="mode" style="margin-left:6px">整份文本</button>
       </div>
       <!-- 容量退到底部：一行两条，2px 细线 -->
       <div class="caps">
@@ -177,6 +188,10 @@
         <button class="tab" aria-selected="false">主题 57</button>
         <button class="tab" aria-selected="false">复盘</button>
       </div>
+      <div class="fact-search">
+        <input placeholder="在这一档里找…">
+        <span class="fact-search-count">2 / 6</span>
+      </div>
       <ul class="facts">
         <li class="fact">
           <p class="fact-text">发布窗口：周四 18:00 之后不发版，周末没人值守。</p>
@@ -211,7 +226,8 @@
       </ul>
       <div class="sheet-foot">
         <button class="add">+ 添加一条</button>
-        <button class="mode">整份文本</button>
+        <button class="mode">上限</button>
+        <button class="mode" style="margin-left:6px">整份文本</button>
       </div>
       <div class="caps">
         <span class="cap"><b>用户画像</b><span class="cap-bar"><i style="width:2%"></i><u></u></span><span class="cap-num">27 / 1375</span></span>

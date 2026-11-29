@@ -154,6 +154,8 @@ test('the workspaces tab renders pool entries as text, not objects', async () =>
     '',
     [],
     false,
+    '', // factQuery
+    false, // limitOpen
     'entries',
     -1,
     [],
