@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>persona-panel-sample</title>
+<style>
+  [data-theme="light"]{
+    --dsw-alias-bg-base:#fff;
+    --dsw-alias-bg-layer-1:#f9fafb;
+    --dsw-alias-label-primary:#0f1115;
+    --dsw-alias-label-secondary:#61666b;
+    --dsw-alias-label-tertiary:#81858c;
+    --dsw-alias-border-l1:rgba(0,0,0,.04);
+    --dsw-alias-border-l2:rgba(0,0,0,.1);
+    --dsw-alias-brand-primary:#0f1115;
+    --dsw-alias-state-warn-primary:#f59e0b;
+    --dsw-alias-state-error-primary:#ec1313;
+  }
+  [data-theme="dark"]{
+    --dsw-alias-bg-base:#151517;
+    --dsw-alias-bg-layer-1:#232324;
+    --dsw-alias-label-primary:#f9fafb;
+    --dsw-alias-label-secondary:#cfd3d6;
+    --dsw-alias-label-tertiary:#adb2b8;
+    --dsw-alias-border-l1:rgba(255,255,255,.06);
+    --dsw-alias-border-l2:rgba(255,255,255,.12);
+    --dsw-alias-brand-primary:#f9fafb;
+    --dsw-alias-state-warn-primary:#f59e0b;
+    --dsw-alias-state-error-primary:#ec1313;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;padding:28px;background:#8f9295;font:13px/1.6 -apple-system,"Segoe UI","Noto Sans SC","Microsoft YaHei",sans-serif}
+  .stage{display:flex;gap:32px;align-items:flex-start;flex-wrap:wrap}
+  .col{display:flex;flex-direction:column;gap:8px}
+  .tag{font:11px/1 -apple-system,"Segoe UI",sans-serif;color:#fff;opacity:.85;letter-spacing:.04em}
+
+  /* ══════════ 面板：整体固定高度，只有列表在滚 ══════════ */
+  .panel{
+    width:900px;height:660px;display:flex;flex-direction:column;overflow:hidden;
+    background:var(--dsw-alias-bg-base);color:var(--dsw-alias-label-primary);
+    border:1px solid var(--dsw-alias-border-l2);
+  }
+  .panel.narrow{width:420px}
+
+  .head{padding:16px 20px 6px;flex:0 0 auto}
+  .who{display:flex;align-items:baseline;gap:8px}
+  .who h2{margin:0;font-family:Georgia,"Source Han Serif SC","Songti SC",serif;font-size:20px;font-weight:600;line-height:1.2}
+  .seal{font-size:10px;color:var(--dsw-alias-label-secondary);border:1px solid var(--dsw-alias-border-l2);padding:1px 5px;border-radius:2px}
+  .origin{margin:5px 0 0;font-size:11px;color:var(--dsw-alias-label-tertiary)}
+
+  .tabs{display:flex;gap:15px;padding:6px 20px 0;border-bottom:1px solid var(--dsw-alias-border-l1);flex:0 0 auto}
+  .tab{appearance:none;border:0;background:none;padding:6px 0;font:inherit;font-size:12px;color:var(--dsw-alias-label-secondary);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap}
+  .tab[aria-selected="true"]{color:var(--dsw-alias-label-primary);font-weight:600;border-bottom-color:var(--dsw-alias-brand-primary)}
+
+  .views{display:flex;align-items:center;gap:16px;padding:6px 20px 0;border-bottom:1px solid var(--dsw-alias-border-l1);flex:0 0 auto;font-size:11.5px}
+  .view{appearance:none;border:0;background:none;font:inherit;font-size:11.5px;color:var(--dsw-alias-label-tertiary);cursor:pointer;padding:3px 0 6px;border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap}
+  .view b{font-weight:400;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:10px;margin-left:4px;opacity:.75}
+  .view[aria-selected="true"]{color:var(--dsw-alias-label-primary);border-bottom-color:var(--dsw-alias-label-tertiary)}
+
+  .search{padding:8px 20px 0;flex:0 0 auto}
+  .search input{width:100%;border:1px solid var(--dsw-alias-border-l1);background:transparent;color:inherit;border-radius:4px;padding:5px 9px;font:inherit;font-size:12px;outline:none}
+  .search input:focus{border-color:var(--dsw-alias-brand-primary)}
+
+  /* 记忆框：这是唯一会滚的区域 */
+  .box{
+    flex:1 1 auto;min-height:0;margin:8px 20px 0;
+    border:1px solid var(--dsw-alias-border-l2);border-radius:3px;
+    overflow:auto;overscroll-behavior:contain;
+    padding:4px 12px;
+    scrollbar-width:thin;scrollbar-color:var(--dsw-alias-border-l2) transparent;
+  }
+  .box::-webkit-scrollbar{width:8px}
+  .box::-webkit-scrollbar-thumb{background:var(--dsw-alias-border-l2);border-radius:4px}
+  .box::-webkit-scrollbar-track{background:transparent}
+  .recall{appearance:none;border:0;background:none;font:inherit;font-size:10.5px;color:var(--dsw-alias-label-tertiary);cursor:pointer;text-decoration:underline;text-decoration-style:dotted;text-underline-offset:3px;padding:0}
+  .panel.narrow .box{padding:4px 10px}
+  .facts{list-style:none;margin:0;padding:0}
+  .panel:not(.narrow) .facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:26px;align-content:start}
+
+  .fact{padding:6px 0 6px 10px;border-left:2px solid transparent;break-inside:avoid}
+  .fact:hover{border-left-color:var(--dsw-alias-label-tertiary)}
+  .fact.is-stale{border-left-color:var(--dsw-alias-state-warn-primary)}
+  .fact-text{margin:0;font-family:Georgia,"Source Han Serif SC","Songti SC",serif;font-size:13px;line-height:1.75}
+  .fact-sub{display:flex;align-items:baseline;gap:10px;margin-top:1px;min-height:14px}
+  .fact-meta{margin:0;font-size:10px;color:var(--dsw-alias-label-tertiary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .fact.is-stale .fact-meta{color:var(--dsw-alias-state-warn-primary)}
+  .fact-acts{display:flex;gap:9px;margin-left:auto;flex:0 0 auto;font-size:10.5px;color:var(--dsw-alias-label-secondary);opacity:0}
+  .fact:hover .fact-acts{opacity:1}
+
+  /* 框下面的固定操作条 */
+  .sheet-foot{display:flex;align-items:center;padding:6px 20px 0;flex:0 0 auto}
+  .add{appearance:none;border:0;background:none;font:inherit;font-size:11.5px;color:var(--dsw-alias-label-secondary);cursor:pointer;padding:2px 0}
+  .add:hover{color:var(--dsw-alias-label-primary)}
+  .foot-link{appearance:none;border:0;background:none;font:10.5px/1.6 inherit;color:var(--dsw-alias-label-tertiary);cursor:pointer;margin-left:12px;text-decoration:underline;text-decoration-style:dotted;text-underline-offset:3px}
+  .foot-link:first-of-type{margin-left:auto}
+
+  .caps{display:flex;gap:14px;align-items:center;padding:7px 20px 8px;flex:0 0 auto;border-top:1px solid var(--dsw-alias-border-l1);margin-top:8px;font-size:10px;color:var(--dsw-alias-label-tertiary)}
+  .cap{display:flex;align-items:center;gap:6px}
+  .cap b{font-weight:400;color:var(--dsw-alias-label-secondary);white-space:nowrap}
+  .cap-bar{position:relative;width:54px;height:2px;background:var(--dsw-alias-border-l2)}
+  .cap-bar i{position:absolute;inset:0 auto 0 0;background:var(--dsw-alias-label-secondary);display:block}
+  .cap-bar u{position:absolute;top:-2px;bottom:-2px;left:90%;width:1px;background:var(--dsw-alias-state-warn-primary);text-decoration:none}
+  .cap-num{font-family:ui-monospace,Menlo,Consolas,monospace;white-space:nowrap}
+
+  .foot{display:flex;align-items:center;gap:12px;padding:7px 20px 9px;flex:0 0 auto;border-top:1px solid var(--dsw-alias-border-l1);font-size:10.5px;color:var(--dsw-alias-label-tertiary)}
+  .foot .grow{flex:1}
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="col">
+    <span class="tag">900px · 列表在框里滚</span>
+    <div class="panel" data-theme="light">
+      <div class="head">
+        <div class="who"><h2>验证角色</h2><span class="seal">只读</span></div>
+        <p class="origin">认领 3 处目录 · 最近写入来自 C:\work\DeepSeekHarness</p>
+      </div>
+      <div class="tabs">
+        <button class="tab" aria-selected="true">角色笔记</button>
+        <button class="tab" aria-selected="false">用户画像</button>
+        <button class="tab" aria-selected="false">复盘记录</button>
+        <button class="tab" aria-selected="false">技能</button>
+        <button class="tab" aria-selected="false">工作区</button>
+      </div>
+      <div class="views">
+        <button class="view" aria-selected="true">常驻<b>35</b></button>
+        <button class="view" aria-selected="false">主题<b>61</b></button>
+        <button class="view" aria-selected="false">已失效<b>205</b></button>
+        <button class="view" aria-selected="false">回收站<b>1</b></button>
+      </div>
+      <div class="search"><input placeholder="在这一档里找…"></div>
+
+      <div class="box">
+        <ul class="facts">
+          <li class="fact"><p class="fact-text">环境：应用在 C:\work\DeepSeekHarness，插件源码在 C:\A\work\优质项目\dsh-persona-kit，命令一律用 pnpm。</p><div class="fact-sub"><span class="fact-meta">复盘 · DeepSeekHarness · 11-22 · 7 天未动</span><span class="fact-acts">编辑 ↑ ↓ 删除</span></div></li>
+          <li class="fact"><p class="fact-text">插件现为 0.26.1（召回块给最靠前两篇附一句正文片段，recallSlices 可关）。</p><div class="fact-sub"><span class="fact-meta">复盘 · DeepSeekHarness · 11-29 · 0 天未动</span><span class="fact-acts">编辑 ↑ ↓ 删除</span></div></li>
+          <li class="fact"><p class="fact-text">桌面版主进程写死 profile=desktop，不能换 profile 启动。</p><div class="fact-sub"><span class="fact-meta">复盘 · DeepSeekHarness · 11-22 · 7 天未动</span><span class="fact-acts">编辑 ↑ ↓ 删除</span></div></li>
+          <li class="fact is-stale"><p class="fact-text">连接池默认 20；要改就改 datasource.max-active，别只改应用配置。</p><div class="fact-sub"><span class="fact-meta">工具写 · 后端 · 07-14 · 132 天未动</span><span class="fact-acts">编辑 ↑ ↓ 删除</span></div></li>
+          <li class="fact"><p class="fact-text">本机插件是 link: 安装，改源码需重载或重启才生效；set_bundle 关→开可原地重载免重启。</p><div class="fact-sub"><span class="fact-meta">复盘 · DeepSeekHarness · 11-22 · 7 天未动</span><span class="fact-acts">编辑 ↑ ↓ 删除</span></div></li>
+          <li class="fact"><p class="fact-text">unmanaged（手工 link:、不在 dsh.bundles）时 set_bundle 只回 restart-required，必须重启。</p><div class="fact-sub"><span class="fact-meta">复盘 · DeepSeekHarness · 11-22 · 7 天未动</span><span class="fact-acts">编辑 ↑ ↓ 删除</span></div></li>
+          <li class="fact"><p class="fact-text">体检：pnpm health 给 verdict、pnpm audit 查结构；/health 下发 readout 供面板页脚。</p><div class="fact-sub"><span class="fact-meta">复盘 · dsh-persona-kit · 11-15 · 14 天未动</span><span class="fact-acts">编辑 ↑ ↓ 删除</span></div></li>
+          <li class="fact"><p class="fact-text">旁注样式：10.5px 宋体、次要色、破折号半透明；不要粗体数字或圆点徽章。</p><div class="fact-sub"><span class="fact-meta">复盘 · dsh-persona-kit · 11-15 · 14 天未动</span><span class="fact-acts">编辑 ↑ ↓ 删除</span></div></li>
+          <li class="fact"><p class="fact-text">写中文文件只走 edit/write 或 node fs，PowerShell 会毁编码（PS5.1 的 -Encoding utf8 还会加 BOM）。</p><div class="fact-sub"><span class="fact-meta">复盘 · dsh-persona-kit · 11-22 · 7 天未动</span><span class="fact-acts">编辑 ↑ ↓ 删除</span></div></li>
+          <li class="fact"><p class="fact-text">平台：默认模型走 ctx.get()；会话事件文本在 data.content；沙箱 Win32 5 用 diagnose-windows-sandbox-acl。</p><div class="fact-sub"><span class="fact-meta">复盘 · dsh-persona-kit · 11-15 · 14 天未动</span><span class="fact-acts">编辑 ↑ ↓ 删除</span></div></li>
+          <li class="fact"><p class="fact-text">会话日志在 ~\.dsh\sessions\&lt;工作区编码&gt;\&lt;session-id&gt;\session.v4.jsonl.zstd，多帧拼接。</p><div class="fact-sub"><span class="fact-meta">复盘 · dsh-persona-kit · 11-22 · 7 天未动</span><span class="fact-acts">编辑 ↑ ↓ 删除</span></div></li>
+          <li class="fact"><p class="fact-text">复盘每轮结束自动跑、四态；缓冲 12 条镜像到 storages/persona-buffers；同 session+turn 只跑一次。</p><div class="fact-sub"><span class="fact-meta">复盘 · dsh-persona-kit · 11-22 · 7 天未动</span><span class="fact-acts">编辑 ↑ ↓ 删除</span></div></li>
+          <li class="fact"><p class="fact-text">记忆模型：user/memory 两档常驻，首次拼提示词时冻结；细节进 topics/，提示词只放索引。</p><div class="fact-sub"><span class="fact-meta">复盘 · dsh-persona-kit · 11-22 · 7 天未动</span><span class="fact-acts">编辑 ↑ ↓ 删除</span></div></li>
+          <li class="fact"><p class="fact-text">0.8.3 前召回从未生效（空 catch、recallChars 恒 0），历史 metrics 不可当证据。</p><div class="fact-sub"><span class="fact-meta">复盘 · dsh-persona-kit · 11-22 · 7 天未动</span><span class="fact-acts">编辑 ↑ ↓ 删除</span></div></li>
+        </ul>
+      </div>
+
+      <div class="sheet-foot">
+        <button class="add">+ 添加一条</button>
+        <button class="foot-link">上限</button>
+        <button class="foot-link">整份文本</button>
+      </div>
+
+      <div class="caps">
+        <span class="cap"><b>用户画像</b><span class="cap-bar"><i style="width:2%"></i><u></u></span><span class="cap-num">1364 / 1375</span></span>
+        <span class="cap"><b>角色笔记</b><span class="cap-bar"><i style="width:98%"></i><u></u></span><span class="cap-num">2947 / 3000</span></span>
+      </div>
+      <div class="foot">
+        <button class="recall">召回 2 篇 / 236 字符</button>
+        <span class="grow"></span><span>已保存</span><span>验证角色 · memory.md</span><span>EN</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="col">
+    <span class="tag">420px · 单栏也在框里</span>
+    <div class="panel narrow" data-theme="dark">
+      <div class="head">
+        <div class="who"><h2>甲</h2><span class="seal">只读</span></div>
+        <p class="origin">认领 3 处目录 · 最近写入来自 C:\work\proj</p>
+      </div>
+      <div class="tabs">
+        <button class="tab" aria-selected="true">角色笔记</button>
+        <button class="tab" aria-selected="false">用户画像</button>
+        <button class="tab" aria-selected="false">复盘</button>
+      </div>
+      <div class="views">
+        <button class="view" aria-selected="true">常驻<b>35</b></button>
+        <button class="view" aria-selected="false">主题<b>61</b></button>
+        <button class="view" aria-selected="false">已失效<b>205</b></button>
+        <button class="view" aria-selected="false">回收站<b>1</b></button>
+      </div>
+      <div class="search"><input placeholder="在这一档里找…"></div>
+
+      <div class="box">
+        <ul class="facts">
+          <li class="fact"><p class="fact-text">环境：应用在 C:\work\DeepSeekHarness，命令一律用 pnpm。</p><div class="fact-sub"><span class="fact-meta">复盘 · 11-22 · 7 天未动</span><span class="fact-acts">编辑 ↑ ↓ 删除</span></div></li>
+          <li class="fact"><p class="fact-text">插件现为 0.26.1，召回块给最靠前两篇附一句正文片段。</p><div class="fact-sub"><span class="fact-meta">复盘 · 11-29 · 0 天未动</span><span class="fact-acts">编辑 ↑ ↓ 删除</span></div></li>
+          <li class="fact is-stale"><p class="fact-text">连接池默认 20；要改就改 datasource.max-active。</p><div class="fact-sub"><span class="fact-meta">工具写 · 132 天未动</span><span class="fact-acts">编辑 ↑ ↓ 删除</span></div></li>
+          <li class="fact"><p class="fact-text">本机插件是 link: 安装，改源码需重载或重启才生效。</p><div class="fact-sub"><span class="fact-meta">复盘 · 11-22 · 7 天未动</span><span class="fact-acts">编辑 ↑ ↓ 删除</span></div></li>
+          <li class="fact"><p class="fact-text">体检：pnpm health 给 verdict、pnpm audit 查结构。</p><div class="fact-sub"><span class="fact-meta">复盘 · 11-15 · 14 天未动</span><span class="fact-acts">编辑 ↑ ↓ 删除</span></div></li>
+          <li class="fact"><p class="fact-text">写中文文件只走 edit/write 或 node fs，PowerShell 会毁编码。</p><div class="fact-sub"><span class="fact-meta">复盘 · 11-22 · 7 天未动</span><span class="fact-acts">编辑 ↑ ↓ 删除</span></div></li>
+          <li class="fact"><p class="fact-text">记忆模型：两档常驻，首次拼提示词时冻结。</p><div class="fact-sub"><span class="fact-meta">复盘 · 11-22 · 7 天未动</span><span class="fact-acts">编辑 ↑ ↓ 删除</span></div></li>
+        </ul>
+      </div>
+
+      <div class="sheet-foot">
+        <button class="add">+ 添加一条</button>
+        <button class="foot-link">上限</button>
+        <button class="foot-link">整份文本</button>
+      </div>
+
+      <div class="caps">
+        <span class="cap"><b>用户画像</b><span class="cap-bar"><i style="width:2%"></i><u></u></span><span class="cap-num">27/1375</span></span>
+        <span class="cap"><b>角色笔记</b><span class="cap-bar"><i style="width:98%"></i><u></u></span><span class="cap-num">2947/3000</span></span>
+      </div>
+      <div class="foot">
+        <button class="recall">召回 2 篇</button>
+        <span class="grow"></span><span>已保存</span>
+      </div>
+    </div>
+  </div>
+</div>
+</body>
+</html>
