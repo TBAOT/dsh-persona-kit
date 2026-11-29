@@ -40,7 +40,8 @@
     "scripts/import-bench.mjs",
     "scripts/import-longmemeval.mjs",
     "scripts/trash.mjs",
-    "scripts/suggest-aliases.mjs"
+    "scripts/suggest-aliases.mjs",
+    "scripts/bench-by-type.mjs"
   ],
   "scripts": {
     "test": "node --test",
@@ -57,7 +58,8 @@
     "import-bench": "node scripts/import-bench.mjs",
     "import-longmemeval": "node scripts/import-longmemeval.mjs",
     "trash": "node scripts/trash.mjs",
-    "alias": "node scripts/suggest-aliases.mjs"
+    "alias": "node scripts/suggest-aliases.mjs",
+    "bench-types": "node scripts/bench-by-type.mjs"
   },
   "engines": {
     "dsh": ">=0.2.2-rc.1",

@@ -88,6 +88,40 @@ pnpm bench --home=bench-data/home-longmemeval_s_cleaned-json \
 - **答案到 slug 的映射需要你自己做**：公开数据集给的是自由文本答案，而我们要的是主题 slug
   （`ls ~/.dsh/personas/<角色>/topics`）。这一步是判断，不是转换，工具不替你做。
 
+## 已跑通的公开基准：LongMemEval（50 → 60 题）
+
+数据：`xiaowu0162/longmemeval-cleaned` 的 `longmemeval_s_cleaned.json`（**MIT**，264MB）。
+每题一份 haystack（约 40–50 段会话），一段会话转成一篇主题；`expect` = 证据会话的 slug。
+
+```sh
+pnpm import-longmemeval --file=bench-data/longmemeval_s_cleaned.json --per-type=10
+pnpm bench --home=bench-data/home-longmemeval_s_cleaned-json --file=bench-data/longmemeval.jsonl --topN=5
+pnpm bench-types        # 按题型汇总
+```
+
+**60 题（每题型 10 道）结果**：
+
+| 题型 | 题数 | hit@1 | hit@5 |
+|---|---|---|---|
+| knowledge-update | 10 | 80% | 90% |
+| temporal-reasoning | 10 | 90% | 100% |
+| single-session-user | 10 | 50% | 100% |
+| single-session-assistant | 10 | 50% | 90% |
+| multi-session | 10 | 50% | 90% |
+| single-session-preference | 10 | 30% | 80% |
+| **合计** | **60** | **58%** | **92%** |
+
+平均注入 **376 字符**，平均耗时 **71.7ms/题**。
+
+**怎么读这个数字**：
+
+- **hit@5 = 92%**：正确答案的会话几乎总在前五名里——主题级召回是够用的；
+- **hit@1 = 58%**：精确排第一弱，最差的是 `single-session-preference`（30%）——它问的是"我喜欢什么"，
+  措辞与原文差得远，正是纯关键词（CJK 2-gram）最吃亏的地方；
+- 数据集是**英文**，我们的分词按 CJK 2-gram 设计，对英文长句只能吃到词形片段。**这个偏差是结论，不是 bug**，
+  我没有为了好看去调阈值；
+- 口径提醒：这里的 hit 是"取到含答案的那段会话"，**不是**"答对问题"。
+
 ## 已知受限
 
 - 中文数据集少，跨语言检索会更差；

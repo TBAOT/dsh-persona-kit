@@ -1,5 +1,17 @@
 # 变更日志
 
+## 0.37.0
+
+LongMemEval 跑通了，第一次有公开数据集上的数字。
+
+- `import-longmemeval` 新增 `--per-type=N`：数据集按题型成块排序，直接 `--limit` 会只拿到一种题型
+  （实测前 50 题全是 `single-session-user`）；按题型各取 10 道才有意义。
+- 新增 `pnpm bench-types`：按题型汇总 hit@1 / hit@5。
+- **60 题结果**：hit@1 **58%**、hit@5 **92%**、平均注入 **376 字符**、**71.7ms/题**。
+  题型差异明显：temporal-reasoning 90/100，knowledge-update 80/90，最弱是 single-session-preference 30/80。
+- 结论写进 `docs/benchmark.md`：hit@5 说明主题级召回够用；hit@1 受限于纯关键词对英文长句的分词，
+  这是数据集与现实口径的真实落差，不靠调参掩盖。
+
 ## 0.36.0
 
 时间维度召回 + 按需深挖 `memory_lookup`。

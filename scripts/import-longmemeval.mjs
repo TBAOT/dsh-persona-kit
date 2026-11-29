@@ -82,6 +82,7 @@ if (invokedDirectly) {
   const arg = (name) => process.argv.find((item) => item.startsWith(`--${name}=`))?.split('=')[1]
   const file = arg('file')
   const limit = Number(arg('limit') ?? 50)
+  const perType = Number(arg('per-type') ?? 0)
   const home = arg('home') ?? path.join(process.cwd(), 'bench-data', `home-${path.basename(String(file ?? 's')).replace(/[^\w-]+/g, '-')}`)
   const out = arg('out') ?? path.join(process.cwd(), 'bench-data', 'longmemeval.jsonl')
 
@@ -96,8 +97,20 @@ if (invokedDirectly) {
     console.error('数据集为空或格式不对（期望一个 JSON 数组）')
     process.exit(1)
   }
-  const picked = instances.slice(0, Number.isFinite(limit) && limit > 0 ? limit : instances.length)
-
+  // 题型分布不均：数据集按题型成块排序，直接 slice 会只拿到一种题型。
+  // `--per-type=N` 每类各取 N 道，保证覆盖。
+  let picked = instances.slice(0, Number.isFinite(limit) && limit > 0 ? limit : instances.length)
+  if (Number.isFinite(perType) && perType > 0) {
+    const buckets = new Map()
+    for (const instance of instances) {
+      const type = String(instance?.question_type ?? 'unknown')
+      const bucket = buckets.get(type) ?? []
+      if (bucket.length < perType) bucket.push(instance)
+      buckets.set(type, bucket)
+    }
+    picked = [...buckets.values()].flat()
+    console.log(`按题型取样：${[...buckets.entries()].map(([type, list]) => `${type}×${list.length}`).join('、')}`)
+  }
   // 重建临时 home：只放 persona 目录，不碰 ~/.dsh
   const personasDir = path.join(home, 'personas')
   rmSync(home, { recursive: true, force: true })
