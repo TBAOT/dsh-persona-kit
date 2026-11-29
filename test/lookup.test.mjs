@@ -22,7 +22,19 @@ async function withTempHome(fn) {
   }
 }
 
-test('a dated section inside the asked window outranks the same words outside it', () => {
+test('a session digest does not outrank a precise topic on the same words', () => {
+  const topics = [
+    { slug: '会话摘要-2026-11-29', summary: '记忆系统 压缩摘要', keywords: '记忆,系统', body: '记忆系统 记忆系统 记忆系统 记忆系统' },
+    { slug: 'system-internals', summary: '记忆系统的实现细节', keywords: '记忆,系统', body: '记忆系统的实现。' },
+  ]
+  const ranked = rankTopics('记忆系统 原理', topics, 2)
+  assert.equal(ranked[0].topic.slug, 'system-internals', '流水账摘要要被降权')
+
+  const neutral = rankTopics('记忆系统 原理', topics, 2, { digestWeight: 1 })
+  assert.equal(neutral.length, 2, '关掉降权时两篇都还在')
+})
+
+test('a topic with the same words outside the asked window ranks lower', () => {
   const topics = [
     {
       slug: 'in-range',
