@@ -1,5 +1,22 @@
 # 变更日志
 
+## 0.35.0
+
+主题库整理：能合并、能补别名，重复与"哑主题"一起清。
+
+- `mergeTopics(id,{from,into})`：正文追加（带 `## 合并自 from（日期）`）、别名取并集、源**先归档再消失**
+  （`topics/archive/`），`review/log.jsonl` 记 `{kind:'topic-merge'}`；`replaceTopic` 现在接受 `keywords`。
+- `POST /topic/merge`、`GET /topic/similar?id=&slug=`（复用 audit 的 `overlap()`）。
+- 面板「主题」视图：行内「合并到…」→ 候选按相似度排在前面、可搜索 →「并进这篇」；
+  `移出-*` 主题多一个「搬回常驻」。
+- `pnpm alias`：给缺别名的主题提候选（slug 分段 + 摘要短句），**默认 dry-run**，`--apply=slug,slug` 才写。
+- 实做：合并 `bench-longmemeval` → `longmemeval-bench`；给 **47 篇**缺别名主题补齐别名（备份在
+  `~/.dsh/trash/<日期>-topics-before-alias/`）。此后 `pnpm audit` 的 `topic-near-duplicate` 与 `topic-no-keywords` 均归零。
+- 测试 233 项（合并 3 条、别名 2 条、`/topic/merge` 1 条）。
+
+> 顺带一个诚实的数字：库长到 67 篇后，`pnpm probe` 的 keyword 命中从 **86% 掉到 79%**——
+> 新增的相近主题（`panel-sample-v2/v3` 这类）在互相抢位。合并是解药，这一版只合了 1 对，剩下的按需处理。
+
 ## 0.34.0
 
 常驻满了不再"偷偷把新事实搬进主题"：**默认拒绝 + 给候选 + 显式搬移**。

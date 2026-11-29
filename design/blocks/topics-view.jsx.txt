@@ -1,0 +1,103 @@
+        const topicsView = h(
+          'section',
+          { className: 'dp-sheet' },
+          mergeFrom
+            ? h(
+                React.Fragment,
+                null,
+                h(
+                  'div',
+                  { className: 'dp-sheet-foot' },
+                  h('span', { className: 'dp-fact-meta' }, `把「${mergeFrom}」并进哪一篇？`),
+                  h(
+                    'button',
+                    { type: 'button', className: 'dp-link dp-sheet-mode', onClick: () => setMergeFrom(null) },
+                    '取消',
+                  ),
+                ),
+                searchBar(mergeQuery, setMergeQuery, '搜索目标主题（候选按相似度排前面）'),
+                h(
+                  'ul',
+                  { className: 'dp-facts' },
+                  mergeList.length
+                    ? mergeList.map((topic, index) =>
+                        h(
+                          'li',
+                          { className: 'dp-fact', key: topic.slug },
+                          h(
+                            'div',
+                            { className: 'dp-fact-sub' },
+                            h(
+                              'button',
+                              { type: 'button', className: 'dp-link dp-topic-open', onClick: () => openTopic(topic.slug) },
+                              topic.slug,
+                            ),
+                            index < mergeCandidates.length
+                              ? h('span', { className: 'dp-fact-meta' }, `相似 ${Number(mergeCandidates[index]?.score ?? 0).toFixed(2)}`)
+                              : null,
+                            h('span', { className: 'dp-fact-meta' }, topic.summary || '(无摘要)'),
+                            h(
+                              'span',
+                              { className: 'dp-fact-acts' },
+                              h(
+                                'button',
+                                { type: 'button', disabled: busy, onClick: () => applyMerge(topic.slug) },
+                                '并进这篇',
+                              ),
+                            ),
+                          ),
+                        ),
+                      )
+                    : h('li', { className: 'dp-fact dp-fact-empty' }, '没有可选的目标'),
+                ),
+              )
+            : h(
+                React.Fragment,
+                null,
+                searchBar(topicQuery, setTopicQuery, '搜索主题（slug 或摘要）'),
+                h(
+                  'ul',
+                  { className: 'dp-facts' },
+                  visibleTopics.length
+                    ? visibleTopics.map((topic) =>
+                        h(
+                          'li',
+                          { className: 'dp-fact', key: topic.slug },
+                          h(
+                            'div',
+                            { className: 'dp-fact-sub' },
+                            h(
+                              'button',
+                              { type: 'button', className: 'dp-link dp-topic-open', onClick: () => openTopic(topic.slug) },
+                              topic.slug,
+                            ),
+                            h('span', { className: 'dp-fact-meta' }, topic.summary || '(无摘要)'),
+                            h(
+                              'span',
+                              { className: 'dp-fact-acts' },
+                              h('span', { className: 'dp-fact-meta' }, `${topic.chars} 字符`),
+                              h('button', { type: 'button', onClick: () => openTopic(topic.slug) }, '打开'),
+                              String(topic.slug).startsWith('移出-')
+                                ? h(
+                                    'button',
+                                    { type: 'button', disabled: busy, onClick: () => restoreEvicted(topic.slug) },
+                                    '搬回常驻',
+                                  )
+                                : null,
+                              h('button', { type: 'button', disabled: busy, onClick: () => startMerge(topic.slug) }, '合并到…'),
+                              archiving === topic.slug
+                                ? h(
+                                    React.Fragment,
+                                    null,
+                                    h('button', { type: 'button', className: 'danger', onClick: () => archive(topic.slug) }, '确认归档'),
+                                    h('button', { type: 'button', onClick: () => setArchiving(null) }, '取消'),
+                                  )
+                                : h('button', { type: 'button', onClick: () => setArchiving(topic.slug) }, '归档'),
+                            ),
+                          ),
+                        ),
+                      )
+                    : h('li', { className: 'dp-fact dp-fact-empty' }, needle ? '没有匹配的主题' : '还没有主题；写满常驻后会转存到这里。'),
+                ),
+              ),
+        )

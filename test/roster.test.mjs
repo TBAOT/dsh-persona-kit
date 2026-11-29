@@ -992,3 +992,32 @@ test('the panel can move an entry out and back through the api', async () => {
     assert.equal(bad.status, 400, 'target 只能是 user / memory')
   })
 })
+
+test('the panel can merge two topics and gets suggestions for the next one', async () => {
+  await withTempHome(async () => {
+    const { writeTopic, listTopicsSync } = await import('../lib/topics.js')
+    const { ctx, call } = fakeHost()
+    apply(ctx, {})
+    const headers = { 'x-dsh-persona-kit': '1' }
+
+    await writeTopic('甲', { slug: 'bench-a', summary: 'LongMemEval 数据集下载与跑分', keywords: 'bench', content: '甲正文：数据集下载。' })
+    await writeTopic('甲', { slug: 'bench-b', summary: 'LongMemEval 跑分工具链与命令行', keywords: 'bench', content: '乙正文：工具链。' })
+
+    const similar = await callApi(call, { url: '/dsh-persona-kit/api/topic/similar?id=甲&slug=bench-a', headers })
+    assert.equal(similar.status, 200)
+    assert.equal(similar.body.candidates[0].slug, 'bench-b', '最像的应当是另一篇')
+
+    const merged = await callApi(call, {
+      method: 'POST',
+      url: '/dsh-persona-kit/api/topic/merge',
+      headers,
+      body: { id: '甲', from: 'bench-a', into: 'bench-b' },
+    })
+    assert.equal(merged.status, 200, JSON.stringify(merged.body))
+
+    const kept = listTopicsSync('甲').find((topic) => topic.slug === 'bench-b')
+    assert.match(kept.body, /甲正文/, '源正文要并进来')
+    assert.match(kept.body, /乙正文/)
+    assert.equal(listTopicsSync('甲').some((topic) => topic.slug === 'bench-a'), false, '源要从索引里消失')
+  })
+})
