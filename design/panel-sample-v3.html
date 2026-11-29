@@ -59,6 +59,13 @@
   .tab[aria-selected="true"]{color:var(--dsw-alias-label-primary);font-weight:600;border-bottom-color:var(--dsw-alias-brand-primary)}
   .tab:hover{color:var(--dsw-alias-label-primary)}
 
+  /* 二级视图：主题/墓碑/回收站不再各占一行，收成一条切换器 */
+  .views{display:flex;align-items:center;gap:16px;padding:7px 20px 0;font-size:11.5px;color:var(--dsw-alias-label-tertiary);border-bottom:1px solid var(--dsw-alias-border-l1)}
+  .view{appearance:none;border:0;background:none;font:inherit;font-size:11.5px;color:var(--dsw-alias-label-tertiary);cursor:pointer;padding:3px 0 6px;border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap}
+  .view b{font-weight:400;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:10px;margin-left:4px;opacity:.75}
+  .view[aria-selected="true"]{color:var(--dsw-alias-label-primary);border-bottom-color:var(--dsw-alias-label-tertiary)}
+  .view:hover{color:var(--dsw-alias-label-primary)}
+
   .fact-search{display:flex;align-items:center;gap:8px;padding:2px 20px 6px}
   .fact-search input{flex:1;border:1px solid var(--dsw-alias-border-l1);background:transparent;color:inherit;border-radius:4px;padding:4px 8px;font:inherit;font-size:12px;outline:none}
   .fact-search input:focus{border-color:var(--dsw-alias-brand-primary)}
@@ -116,8 +123,13 @@
         <button class="tab" aria-selected="true">角色笔记</button>
         <button class="tab" aria-selected="false">技能</button>
         <button class="tab" aria-selected="false">工作区</button>
-        <button class="tab" aria-selected="false">主题 57</button>
-        <button class="tab" aria-selected="false">复盘</button>
+        <button class="tab" aria-selected="false">复盘记录</button>
+      </div>
+      <div class="views" role="tablist" aria-label="记忆视图">
+        <button class="view" role="tab" aria-selected="true">常驻<b>35</b></button>
+        <button class="view" role="tab" aria-selected="false">主题<b>61</b></button>
+        <button class="view" role="tab" aria-selected="false">已失效<b>205</b></button>
+        <button class="view" role="tab" aria-selected="false">回收站<b>1</b></button>
       </div>
       <div class="fact-search">
         <input placeholder="在这一档里找…">
@@ -185,8 +197,13 @@
         <button class="tab" aria-selected="true">角色笔记</button>
         <button class="tab" aria-selected="false">技能</button>
         <button class="tab" aria-selected="false">工作区</button>
-        <button class="tab" aria-selected="false">主题 57</button>
-        <button class="tab" aria-selected="false">复盘</button>
+        <button class="tab" aria-selected="false">复盘记录</button>
+      </div>
+      <div class="views" role="tablist" aria-label="记忆视图">
+        <button class="view" role="tab" aria-selected="true">常驻<b>35</b></button>
+        <button class="view" role="tab" aria-selected="false">主题<b>61</b></button>
+        <button class="view" role="tab" aria-selected="false">已失效<b>205</b></button>
+        <button class="view" role="tab" aria-selected="false">回收站<b>1</b></button>
       </div>
       <div class="fact-search">
         <input placeholder="在这一档里找…">

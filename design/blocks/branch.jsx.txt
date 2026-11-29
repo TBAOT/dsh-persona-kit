@@ -1,0 +1,426 @@
+      } else if (editing) {
+        const draft = tab === 'user' ? user : notes
+        const rows = splitRows(draft.text)
+        const setDraftText = (text) => {
+          const next = { ...draft, text }
+          if (tab === 'user') setUser(next)
+          else setNotes(next)
+        }
+        const updateRow = (index, value) => {
+          const list = [...rows]
+          list[index] = value
+          setDraftText(joinRows(list))
+        }
+        const removeRow = (index) => {
+          const list = [...rows]
+          list.splice(index, 1)
+          setDraftText(joinRows(list))
+          setRowEdit(-1)
+        }
+        const moveRowBy = (index, delta) => setDraftText(joinRows(moveRow(rows, index, delta)))
+        // 搜索只影响"看见哪几条"，下标仍然是原始位置，编辑/上移下移不会错位。
+        const factNeedle = factQuery.trim().toLowerCase()
+        const visibleRows = rows
+          .map((row, index) => ({ row, index }))
+          .filter(({ row }) => !factNeedle || row.toLowerCase().includes(factNeedle))
+        const needle = topicQuery.trim().toLowerCase()
+        const visibleTopics = needle
+          ? topics.filter(
+              (topic) =>
+                String(topic.slug ?? '').toLowerCase().includes(needle) ||
+                String(topic.summary ?? '').toLowerCase().includes(needle),
+            )
+          : topics
+
+        /** 视图切换器：常驻 / 主题 / 已失效 / 回收站，一行，当前项带下划线。 */
+        const viewBar = h(
+          'div',
+          { className: 'dp-views', role: 'tablist', 'aria-label': '记忆视图' },
+          ...[
+            ['resident', T.tabMemory === undefined ? '常驻' : T.viewResident, rows.length],
+            ['topics', T.viewTopics, topics.length],
+            ['history', T.viewHistory, history.length],
+            ['trash', T.viewTrash, trashItems.length],
+          ].map(([key, label, count]) =>
+            h(
+              'button',
+              {
+                key,
+                type: 'button',
+                role: 'tab',
+                className: 'dp-view',
+                'aria-selected': memView === key ? 'true' : 'false',
+                onClick: () => setMemView(key),
+              },
+              label,
+              h('b', null, String(count)),
+            ),
+          ),
+        )
+
+        const searchBar = (value, onChange, placeholder) =>
+          h(
+            'div',
+            { className: 'dp-fact-search' },
+            h('input', {
+              className: 'dp-field',
+              value,
+              placeholder,
+              onChange: (event) => onChange(event.target.value),
+              onKeyDown: (event) => {
+                if (event.key === 'Escape') onChange('')
+              },
+            }),
+          )
+
+        const residentView = h(
+          'section',
+          { className: 'dp-sheet' },
+          entryMode === 'entries'
+            ? h(
+                React.Fragment,
+                null,
+                searchBar(factQuery, setFactQuery, '在这一档里找…'),
+                h(
+                  'ul',
+                  { className: 'dp-facts' },
+                  visibleRows.length
+                    ? visibleRows.map(({ row, index }) => {
+                        const detail = draft.details?.[index] ?? null
+                        const over = row.length > ENTRY_CAP
+                        const age = detail?.lastTouchedAt ? daysSince(detail.lastTouchedAt) : null
+                        return h(
+                          'li',
+                          {
+                            className: 'dp-fact',
+                            key: index,
+                            'data-stale': age !== null && age > 90 ? '1' : '0',
+                          },
+                          rowEdit === index
+                            ? h('textarea', {
+                                className: 'dp-field dp-fact-input',
+                                value: row,
+                                autoFocus: true,
+                                rows: 3,
+                                onChange: (event) => updateRow(index, event.target.value),
+                                onKeyDown: (event) => {
+                                  if (event.key === 'Enter' && !event.shiftKey) {
+                                    event.preventDefault()
+                                    setRowEdit(-1)
+                                  }
+                                  if (event.key === 'Escape') setRowEdit(-1)
+                                },
+                              })
+                            : h(
+                                'p',
+                                {
+                                  className: 'dp-fact-text',
+                                  'data-over': over ? '1' : '0',
+                                  onClick: () => setRowEdit(index),
+                                },
+                                over ? `${row.slice(0, 80)}…（${row.length} 字，超过 ${ENTRY_CAP}）` : row,
+                              ),
+                          h(
+                            'div',
+                            { className: 'dp-fact-sub' },
+                            h('span', { className: 'dp-fact-meta' }, detail && !dirty ? factMeta(detail) : ''),
+                            h(
+                              'span',
+                              { className: 'dp-fact-acts' },
+                              h('button', { type: 'button', onClick: () => setRowEdit(index) }, '编辑'),
+                              h('button', { type: 'button', disabled: index === 0, onClick: () => moveRowBy(index, -1) }, '↑'),
+                              h(
+                                'button',
+                                {
+                                  type: 'button',
+                                  disabled: index === rows.length - 1,
+                                  onClick: () => moveRowBy(index, 1),
+                                },
+                                '↓',
+                              ),
+                              h('button', { type: 'button', className: 'danger', onClick: () => removeRow(index) }, '删除'),
+                            ),
+                          ),
+                        )
+                      })
+                    : h(
+                        'li',
+                        { className: 'dp-fact dp-fact-empty' },
+                        factNeedle ? '没有匹配的条目（Esc 清空搜索）' : '还没有条目。点下面「+ 添加一条」开始。',
+                      ),
+                ),
+                h(
+                  'div',
+                  { className: 'dp-sheet-foot' },
+                  h(
+                    'button',
+                    { type: 'button', className: 'dp-sheet-add', onClick: () => setDraftText(joinRows([...rows, ''])) },
+                    '+ 添加一条',
+                  ),
+                  h(
+                    'button',
+                    { type: 'button', className: 'dp-link dp-sheet-mode', onClick: () => setLimitOpen(!limitOpen) },
+                    '上限',
+                  ),
+                  h(
+                    'button',
+                    { type: 'button', className: 'dp-link dp-sheet-mode', onClick: () => changeEntryMode('text') },
+                    '整份文本',
+                  ),
+                ),
+              )
+            : h(
+                React.Fragment,
+                null,
+                h('textarea', {
+                  className: 'dp-manuscript',
+                  value: draft.text,
+                  spellCheck: false,
+                  'aria-label': tab === 'user' ? T.tabUser : T.tabMemory,
+                  onChange: (event) => setDraftText(event.target.value),
+                }),
+                h(
+                  'div',
+                  { className: 'dp-sheet-foot' },
+                  h(
+                    'button',
+                    { type: 'button', className: 'dp-link dp-sheet-mode', onClick: () => changeEntryMode('entries') },
+                    '逐条看',
+                  ),
+                ),
+              ),
+          h('div', { className: 'dp-caps' }, ...capRow([
+            ['user', T.tabUser, user],
+            ['memory', T.tabMemory, notes],
+          ])),
+          limitOpen
+            ? h(
+                'div',
+                { className: 'dp-limit-row' },
+                h('input', {
+                  className: 'dp-field dp-limit-field',
+                  type: 'number',
+                  min: 200,
+                  max: 20000,
+                  step: 100,
+                  value: limitDraft,
+                  disabled: busy,
+                  onChange: (event) => setLimitDraft(event.target.value),
+                  onKeyDown: (event) => {
+                    if (event.key === 'Enter') applyLimit()
+                  },
+                }),
+                h('button', { type: 'button', className: 'dp-btn dp-btn-sm', onClick: applyLimit, disabled: busy }, confirmRaise ? '确认提高上限' : '应用'),
+                h('button', { type: 'button', className: 'dp-link', onClick: () => setLimitOpen(false) }, '取消'),
+              )
+            : null,
+        )
+
+        const topicsView = h(
+          'section',
+          { className: 'dp-sheet' },
+          searchBar(topicQuery, setTopicQuery, '搜索主题（slug 或摘要）'),
+          h(
+            'ul',
+            { className: 'dp-facts' },
+            visibleTopics.length
+              ? visibleTopics.map((topic) =>
+                  h(
+                    'li',
+                    { className: 'dp-fact', key: topic.slug },
+                    h(
+                      'div',
+                      { className: 'dp-fact-sub' },
+                      h('button', { type: 'button', className: 'dp-link dp-topic-open', onClick: () => openTopic(topic.slug) }, topic.slug),
+                      h('span', { className: 'dp-fact-meta' }, topic.summary || '(无摘要)'),
+                      h(
+                        'span',
+                        { className: 'dp-fact-acts' },
+                        h('span', { className: 'dp-fact-meta' }, `${topic.chars} 字符`),
+                        h('button', { type: 'button', onClick: () => openTopic(topic.slug) }, '打开'),
+                        archiving === topic.slug
+                          ? h(
+                              React.Fragment,
+                              null,
+                              h('button', { type: 'button', className: 'danger', onClick: () => archive(topic.slug) }, '确认归档'),
+                              h('button', { type: 'button', onClick: () => setArchiving(null) }, '取消'),
+                            )
+                          : h('button', { type: 'button', onClick: () => setArchiving(topic.slug) }, '归档'),
+                      ),
+                    ),
+                  ),
+                )
+              : h('li', { className: 'dp-fact dp-fact-empty' }, needle ? '没有匹配的主题' : '还没有主题；写满常驻后会转存到这里。'),
+          ),
+        )
+
+        const historyViewList = h(
+          'section',
+          { className: 'dp-sheet' },
+          searchBar(topicQuery, setTopicQuery, '搜索失效条目…'),
+          h(
+            'ul',
+            { className: 'dp-facts' },
+            history.length
+              ? history
+                  .filter((record) => !needle || String(record.preview ?? '').toLowerCase().includes(needle))
+                  .slice(0, historyShown)
+                  .map((record) =>
+                    h(
+                      'li',
+                      { className: 'dp-fact', key: record.hash },
+                      h(
+                        'div',
+                        { className: 'dp-fact-sub' },
+                        h(
+                          'button',
+                          { type: 'button', className: 'dp-link dp-topic-open', onClick: () => setHistoryView(record) },
+                          record.status === 'superseded' ? '已被推翻' : record.status === 'removed' ? '已删除' : '已到期',
+                        ),
+                        h('span', { className: 'dp-fact-meta' }, record.preview || record.hash),
+                        h(
+                          'span',
+                          { className: 'dp-fact-acts' },
+                          h('span', { className: 'dp-fact-meta' }, String(record.invalidAt || record.expiresAt || '').slice(0, 10)),
+                          h('button', { type: 'button', onClick: () => setHistoryView(record) }, '查看'),
+                        ),
+                      ),
+                    ),
+                  )
+              : h('li', { className: 'dp-fact dp-fact-empty' }, '还没有失效记录。'),
+          ),
+          history.length > historyShown
+            ? h(
+                'div',
+                { className: 'dp-sheet-foot' },
+                h(
+                  'button',
+                  { type: 'button', className: 'dp-sheet-add', onClick: () => setHistoryShown(historyShown + 50) },
+                  `再显示 50 条（共 ${history.length}）`,
+                ),
+              )
+            : null,
+        )
+
+        const trashView = h(
+          'section',
+          { className: 'dp-sheet' },
+          h(
+            'ul',
+            { className: 'dp-facts' },
+            trashItems.length
+              ? trashItems.map((item) =>
+                  h(
+                    'li',
+                    { className: 'dp-fact', key: item.name },
+                    h(
+                      'div',
+                      { className: 'dp-fact-sub' },
+                      h('span', { className: 'dp-fact-text dp-topic-open' }, item.label || item.id),
+                      h('span', { className: 'dp-fact-meta' }, `${String(item.deletedAt).slice(0, 10)} 删除`),
+                      h(
+                        'span',
+                        { className: 'dp-fact-acts' },
+                        h('button', { type: 'button', disabled: busy, onClick: () => restoreTrash(item.name) }, '恢复'),
+                      ),
+                    ),
+                  ),
+                )
+              : h('li', { className: 'dp-fact dp-fact-empty' }, '回收站是空的。删除的角色会先来这里，不硬删。'),
+          ),
+        )
+
+        body = h(
+          'div',
+          { className: 'dp-doc-col' },
+          historyView
+            ? h(
+                'div',
+                { className: 'dp-topic-read' },
+                h(
+                  'div',
+                  { className: 'dp-topic-head' },
+                  h(
+                    'h2',
+                    { className: 'dp-sec-title' },
+                    historyView.status === 'superseded' ? '已被推翻' : historyView.status === 'removed' ? '已删除' : '已到期',
+                  ),
+                  h('button', { type: 'button', className: 'dp-link', onClick: () => setHistoryView(null) }, '返回'),
+                ),
+                h('pre', { className: 'dp-topic-body' }, historyView.preview || '(没有留下预览)'),
+                h(
+                  'p',
+                  { className: 'dp-topic-meta' },
+                  [
+                    `记录 ${historyView.hash}`,
+                    historyView.invalidAt ? `失效于 ${historyView.invalidAt}` : '',
+                    historyView.expiresAt ? `有效期至 ${historyView.expiresAt}` : '',
+                    historyView.supersededBy ? `被 ${historyView.supersededBy} 顶替` : '',
+                  ]
+                    .filter(Boolean)
+                    .join(' · '),
+                ),
+              )
+            : topicView
+              ? h(
+                  'div',
+                  { className: 'dp-topic-read' },
+                  h(
+                    'div',
+                    { className: 'dp-topic-head' },
+                    h('h2', { className: 'dp-sec-title' }, topicView.slug),
+                    topicDraft
+                      ? h(
+                          React.Fragment,
+                          null,
+                          h('button', { type: 'button', className: 'dp-btn', onClick: saveTopic, disabled: busy }, '保存'),
+                          h('button', { type: 'button', className: 'dp-link', onClick: () => setTopicDraft(null) }, '撤销'),
+                        )
+                      : h(
+                          React.Fragment,
+                          null,
+                          h(
+                            'button',
+                            {
+                              type: 'button',
+                              className: 'dp-link',
+                              onClick: () => setTopicDraft({ summary: topicView.summary ?? '', body: topicView.body ?? '' }),
+                            },
+                            '编辑',
+                          ),
+                          h('button', { type: 'button', className: 'dp-link', onClick: () => setTopicView(null) }, '返回'),
+                        ),
+                  ),
+                  topicDraft
+                    ? h(
+                        React.Fragment,
+                        null,
+                        h('input', {
+                          className: 'dp-field dp-topic-summary-field',
+                          value: topicDraft.summary,
+                          placeholder: '一句话摘要（召回时先看到它）',
+                          onChange: (event) => setTopicDraft({ ...topicDraft, summary: event.target.value }),
+                        }),
+                        h('textarea', {
+                          className: 'dp-field dp-topic-body-field',
+                          value: topicDraft.body,
+                          spellCheck: false,
+                          onChange: (event) => setTopicDraft({ ...topicDraft, body: event.target.value }),
+                        }),
+                        h('p', { className: 'dp-topic-meta' }, `${String(topicDraft.body ?? '').length} 字符`),
+                      )
+                    : h(
+                        React.Fragment,
+                        null,
+                        topicView.summary ? h('p', { className: 'dp-topic-summary' }, topicView.summary) : null,
+                        h('pre', { className: 'dp-topic-body' }, topicView.body),
+                        h('p', { className: 'dp-topic-meta' }, `${topicView.chars} 字符 · ${topicView.updated || '未记录时间'} · ${topicView.path}`),
+                      ),
+                )
+              : h(
+                  React.Fragment,
+                  null,
+                  viewBar,
+                  memView === 'topics' ? topicsView : memView === 'history' ? historyViewList : memView === 'trash' ? trashView : residentView,
+                ),
+        )
