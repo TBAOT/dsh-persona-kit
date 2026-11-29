@@ -9,7 +9,9 @@ import {
   archiveTopic,
   deriveSummary,
   isTopicExpired,
+  listTopicsCached,
   listTopicsSync,
+  clearTopicCache,
   overlap,
   readTopic,
   renderTopicIndex,
@@ -170,5 +172,44 @@ test('a topic that stopped changing expires, and archiving retires it without de
     assert.equal(listTopicsSync('slot-1').length, 0)
     const kept = await readFile(archived.archived, 'utf8')
     assert.match(kept, /正文一条/)
+  })
+})
+
+test('the index says how many topics it could not list, and how to reach them', () => {
+  const topics = [
+    { slug: 'a', summary: '甲主题的一句话摘要', updated: '2026-11-29', path: 'C:/x/topics/a.md' },
+    { slug: 'b', summary: '乙主题的一句话摘要', updated: '2026-11-28', path: 'C:/x/topics/b.md' },
+  ]
+  const plain = renderTopicIndex(topics, 40)
+  assert.match(plain, /另有 2 个主题未列出|另有 1 个主题未列出/, '列不完时必须说清少了几个')
+
+  const hinted = renderTopicIndex(topics, 40, { omittedHint: (n) => `（共 2 篇，未列出 ${n} 篇：用 memory_lookup 查）` })
+  assert.match(hinted, /用 memory_lookup 查/, '自定义提示要能指向检索入口')
+})
+
+test('the cached lister matches the sync one and notices edits', async () => {
+  await withTempHome(async (home) => {
+    clearTopicCache()
+    const persona = '缓存'
+    await mkdir(path.join(home, 'personas', persona, 'topics'), { recursive: true })
+    await writeTopic(persona, { slug: 'one', summary: '第一篇', content: '第一篇文章的正文。' })
+    await writeTopic(persona, { slug: 'two', summary: '第二篇', content: '第二篇文章的正文。' })
+
+    const first = listTopicsCached(persona)
+    assert.deepEqual(first.map((topic) => topic.slug), listTopicsSync(persona).map((topic) => topic.slug))
+
+    // 命中缓存：同一内容再读一次，结果一致
+    const again = listTopicsCached(persona)
+    assert.deepEqual(again.map((topic) => topic.slug), first.map((topic) => topic.slug))
+
+    // 改一篇正文：mtime 变了，缓存必须失效
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    const file = path.join(home, 'personas', persona, 'topics', 'one.md')
+    const edited = (await readFile(file, 'utf8')).replace('第一篇文章的正文。', '改过的正文，缓存要跟着变。')
+    await writeFile(file, edited, 'utf8')
+
+    const after = listTopicsCached(persona)
+    const one = after.find((topic) => topic.slug === 'one')
+    assert.match(one.body, /缓存要跟着变/, '编辑后必须重新解析')
   })
 })

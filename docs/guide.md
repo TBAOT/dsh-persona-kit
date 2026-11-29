@@ -184,7 +184,7 @@ DSH 自家 compaction 生成摘要时会产生 `compaction/summary` 事件（带
 | `userLimit` / `memoryLimit` | 1375 / 2200 | 两档字符上限（每个角色也可在面板单独设） |
 | `inject` | `true` | 关掉则只保留工具，不注入提示词 |
 | `topics` | `true` | 关掉主题库 |
-| `topicsIndexLimit` | 600 | 主题索引的字符预算 |
+| `topicsIndexLimit` | 1200 | 主题索引的字符预算。列不完时末尾会写明「另有 N 个主题未列出」以及去哪找 |
 | `topicTtlDays` | 90 | 主题多久不更新就不再注入（0 = 永不过期） |
 | `recallTopN` / `recallBudget` | 3 / 400 | 每轮召回几篇、块多大 |
 | `recallSlices` / `recallSliceChars` | `true` / 120 | 是否给最靠前的两篇配正文片段，片段多长。关掉就只给指针（省 ~150 字符） |
