@@ -117,6 +117,37 @@ test('a deleted persona can be listed in the trash and restored with its binding
   })
 })
 
+test('a trashed persona can be purged for good through the api', async () => {
+  await withTempHome(async (home) => {
+    const { ctx, call } = fakeHost()
+    apply(ctx, {})
+    const headers = { 'x-dsh-persona-kit': '1' }
+
+    const created = await callApi(call, { method: 'POST', url: '/dsh-persona-kit/api/create', headers, body: { name: '待永删' } })
+    const id = created.body.persona.id
+    await mkdir(path.join(home, 'personas', id, 'memory'), { recursive: true })
+    await writeFile(path.join(home, 'personas', id, 'memory', 'user.md'), '这条要彻底消失', 'utf8')
+
+    const deleted = await callApi(call, { method: 'POST', url: '/dsh-persona-kit/api/delete', headers, body: { id } })
+    assert.equal(deleted.status, 200)
+    const trashed = deleted.body.trashed
+
+    const trash = await callApi(call, { url: '/dsh-persona-kit/api/trash', headers })
+    const item = trash.body.items.find((entry) => entry.id === id)
+    assert.ok(item, '回收站里应当有它')
+
+    const purged = await callApi(call, { method: 'POST', url: '/dsh-persona-kit/api/purge', headers, body: { name: item.name } })
+    assert.equal(purged.status, 200, JSON.stringify(purged.body))
+    assert.equal(existsSync(trashed), false, '目录必须真的没了')
+    const after = await callApi(call, { url: '/dsh-persona-kit/api/trash', headers })
+    assert.equal(after.body.items.some((entry) => entry.id === id), false)
+
+    // 再点一次：已经不在回收站，应当报错而不是静默成功
+    const again = await callApi(call, { method: 'POST', url: '/dsh-persona-kit/api/purge', headers, body: { name: item.name } })
+    assert.equal(again.status, 400)
+  })
+})
+
 test('the recall endpoint returns recent turns with their block text', async () => {
   await withTempHome(async (home) => {
     const { ctx, call } = fakeHost()
