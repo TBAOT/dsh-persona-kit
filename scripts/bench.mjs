@@ -55,7 +55,13 @@ export function parseRows(text) {
 /** One question against a library: which slug came first, and what it cost. */
 export function scoreRow(row, topics, options = {}) {
   const startedAt = performance.now()
-  const ranked = rankTopics(row.q, topics, options.topN ?? 3)
+  // 评分参数要透传：否则扫描 head/body 权重时这个数据集始终是第一列的数字。
+  const ranked = rankTopics(row.q, topics, options.topN ?? 3, {
+    headWeight: options.headWeight,
+    bodyWeight: options.bodyWeight,
+    beta: options.beta,
+    digestWeight: options.digestWeight,
+  })
   const picked = selectTopics(row.q, topics, { topN: options.topN ?? 3, budget: options.budget ?? 400 })
   const ms = performance.now() - startedAt
   const expected = row.expect == null ? null : Array.isArray(row.expect) ? row.expect : [row.expect]
