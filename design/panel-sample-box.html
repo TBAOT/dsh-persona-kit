@@ -94,7 +94,8 @@
   .foot-link{appearance:none;border:0;background:none;font:10.5px/1.6 inherit;color:var(--dsw-alias-label-tertiary);cursor:pointer;margin-left:12px;text-decoration:underline;text-decoration-style:dotted;text-underline-offset:3px}
   .foot-link:first-of-type{margin-left:auto}
 
-  .caps{display:flex;gap:14px;align-items:center;padding:7px 20px 8px;flex:0 0 auto;border-top:1px solid var(--dsw-alias-border-l1);margin-top:8px;font-size:10px;color:var(--dsw-alias-label-tertiary)}
+  .caps{display:flex;flex-wrap:nowrap;gap:14px;align-items:center;padding:7px 20px 8px;flex:0 0 auto;border-top:1px solid var(--dsw-alias-border-l1);margin-top:8px;font-size:10px;color:var(--dsw-alias-label-tertiary);overflow:hidden}
+  .cap-edit{margin-left:auto;flex:0 0 auto;appearance:none;border:0;background:none;font:10px/1.6 inherit;color:var(--dsw-alias-label-tertiary);cursor:pointer;text-decoration:underline;text-decoration-style:dotted;text-underline-offset:2px}
   .cap{display:flex;align-items:center;gap:6px}
   .cap b{font-weight:400;color:var(--dsw-alias-label-secondary);white-space:nowrap}
   .cap-bar{position:relative;width:54px;height:2px;background:var(--dsw-alias-border-l2)}
@@ -151,13 +152,13 @@
 
       <div class="sheet-foot">
         <button class="add">+ 添加一条</button>
-        <button class="foot-link">上限</button>
-        <button class="foot-link">整份文本</button>
+        <button class="foot-link" style="margin-left:auto">整份文本</button>
       </div>
 
       <div class="caps">
         <span class="cap"><b>用户画像</b><span class="cap-bar"><i style="width:2%"></i><u></u></span><span class="cap-num">1364 / 1375</span></span>
         <span class="cap"><b>角色笔记</b><span class="cap-bar"><i style="width:98%"></i><u></u></span><span class="cap-num">2947 / 3000</span></span>
+        <button class="cap-edit">上限</button>
       </div>
       <div class="foot">
         <button class="recall">召回 2 篇 / 236 字符</button>
@@ -200,13 +201,13 @@
 
       <div class="sheet-foot">
         <button class="add">+ 添加一条</button>
-        <button class="foot-link">上限</button>
-        <button class="foot-link">整份文本</button>
+        <button class="foot-link" style="margin-left:auto">整份文本</button>
       </div>
 
       <div class="caps">
         <span class="cap"><b>用户画像</b><span class="cap-bar"><i style="width:2%"></i><u></u></span><span class="cap-num">27/1375</span></span>
         <span class="cap"><b>角色笔记</b><span class="cap-bar"><i style="width:98%"></i><u></u></span><span class="cap-num">2947/3000</span></span>
+        <button class="cap-edit">上限</button>
       </div>
       <div class="foot">
         <button class="recall">召回 2 篇</button>
