@@ -40,10 +40,13 @@
 
   /* ══════════ 面板（只用宿主 token） ══════════ */
   .panel{
-    width:420px;height:600px;display:flex;flex-direction:column;
-    background:var(--dsw-alias-bg-base);color:var(--dsw-alias-label-primary);
+    width:420px;height:600px;display:flex;flex-direction:column;    background:var(--dsw-alias-bg-base);color:var(--dsw-alias-label-primary);
     border:1px solid var(--dsw-alias-border-l2);overflow:hidden;
   }
+
+  .panel.wide{width:900px}
+  .panel.wide .facts{columns:2 46ch;column-gap:34px}
+  .panel.wide .fact{break-inside:avoid}
 
   .head{padding:18px 20px 8px}
   .who{display:flex;align-items:baseline;gap:8px}
@@ -58,11 +61,11 @@
 
   /* 事实：密度收紧，行间距 1.75，条间 6px */
   .facts{flex:1;min-height:0;overflow:auto;list-style:none;margin:0;padding:2px 20px 0}
-  .fact{padding:6px 0 6px 10px;border-left:2px solid transparent}
+  .fact{padding:6px 0 6px 10px;border-left:2px solid transparent;display:grid;grid-template-columns:1fr auto;column-gap:12px}
   .fact:hover{border-left-color:var(--dsw-alias-label-tertiary)}
-  .fact-text{margin:0;font-family:Georgia,"Source Han Serif SC","Songti SC",serif;font-size:13px;line-height:1.75;max-width:62ch}
-  .fact-meta{margin:1px 0 0;font-size:10px;color:var(--dsw-alias-label-tertiary)}
-  .fact-acts{display:flex;gap:9px;margin-top:3px;opacity:0;transition:opacity .12s}
+  .fact-text{margin:0;grid-column:1/-1;font-family:Georgia,"Source Han Serif SC","Songti SC",serif;font-size:13px;line-height:1.75}
+  .fact-meta{grid-column:1;margin:1px 0 0;font-size:10px;color:var(--dsw-alias-label-tertiary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .fact-acts{grid-column:2;justify-self:end;display:flex;gap:9px;margin-top:1px;opacity:0;transition:opacity .12s}
   .fact:hover .fact-acts,.fact:focus-within .fact-acts{opacity:1}
   .fact-acts button{appearance:none;border:0;background:none;font:inherit;font-size:10.5px;color:var(--dsw-alias-label-secondary);cursor:pointer;padding:0}
   .fact-acts button:hover{color:var(--dsw-alias-label-primary)}
@@ -96,8 +99,8 @@
 <div class="stage">
   <!-- 浅色 -->
   <div class="col">
-    <span class="tag">LIGHT</span>
-    <div class="panel" data-theme="light">
+    <span class="tag">LIGHT · 900px（宽窗口分两栏）</span>
+    <div class="panel wide" data-theme="light">
       <div class="head">
         <div class="who"><h2>甲</h2><span class="seal">只读</span></div>
         <p class="origin">认领 3 处目录 · 最近写入来自 C:\work\proj</p>
