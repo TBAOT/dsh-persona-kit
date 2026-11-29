@@ -1,0 +1,111 @@
+              h(
+                'section',
+                { className: 'dp-sheet' },
+                entryMode === 'entries'
+                  ? h(
+                      React.Fragment,
+                      null,
+                      h(
+                        'ul',
+                        { className: 'dp-facts' },
+                        rows.length
+                          ? rows.map((row, index) => {
+                              const detail = draft.details?.[index] ?? null
+                              const over = row.length > ENTRY_CAP
+                              const age = detail?.lastTouchedAt ? daysSince(detail.lastTouchedAt) : null
+                              return h(
+                                'li',
+                                {
+                                  className: 'dp-fact',
+                                  key: index,
+                                  'data-stale': age !== null && age > 90 ? '1' : '0',
+                                },
+                                rowEdit === index
+                                  ? h('textarea', {
+                                      className: 'dp-field dp-fact-input',
+                                      value: row,
+                                      autoFocus: true,
+                                      rows: 3,
+                                      onChange: (event) => updateRow(index, event.target.value),
+                                      onKeyDown: (event) => {
+                                        if (event.key === 'Enter' && !event.shiftKey) {
+                                          event.preventDefault()
+                                          setRowEdit(-1)
+                                        }
+                                        if (event.key === 'Escape') setRowEdit(-1)
+                                      },
+                                    })
+                                  : h(
+                                      'p',
+                                      {
+                                        className: 'dp-fact-text',
+                                        'data-over': over ? '1' : '0',
+                                        onClick: () => setRowEdit(index),
+                                      },
+                                      over ? `${row.slice(0, 80)}…（${row.length} 字，超过 ${ENTRY_CAP}）` : row,
+                                    ),
+                                detail && !dirty ? h('p', { className: 'dp-fact-meta' }, factMeta(detail)) : null,
+                                h(
+                                  'div',
+                                  { className: 'dp-fact-acts' },
+                                  h('button', { type: 'button', onClick: () => setRowEdit(index) }, '编辑'),
+                                  h(
+                                    'button',
+                                    { type: 'button', disabled: index === 0, onClick: () => moveRowBy(index, -1) },
+                                    '↑',
+                                  ),
+                                  h(
+                                    'button',
+                                    {
+                                      type: 'button',
+                                      disabled: index === rows.length - 1,
+                                      onClick: () => moveRowBy(index, 1),
+                                    },
+                                    '↓',
+                                  ),
+                                  h('button', { type: 'button', className: 'danger', onClick: () => removeRow(index) }, '删除'),
+                                ),
+                              )
+                            })
+                          : h('li', { className: 'dp-fact dp-fact-empty' }, '还没有条目。点下面「+ 添加一条」开始。'),
+                      ),
+                      h(
+                        'div',
+                        { className: 'dp-sheet-foot' },
+                        h(
+                          'button',
+                          { type: 'button', className: 'dp-sheet-add', onClick: () => setDraftText(joinRows([...rows, ''])) },
+                          '+ 添加一条',
+                        ),
+                        h(
+                          'button',
+                          { type: 'button', className: 'dp-link dp-sheet-mode', onClick: () => changeEntryMode('text') },
+                          '整份文本',
+                        ),
+                      ),
+                    )
+                  : h(
+                      React.Fragment,
+                      null,
+                      h('textarea', {
+                        className: 'dp-manuscript',
+                        value: draft.text,
+                        spellCheck: false,
+                        'aria-label': tab === 'user' ? T.tabUser : T.tabMemory,
+                        onChange: (event) => setDraftText(event.target.value),
+                      }),
+                      h(
+                        'div',
+                        { className: 'dp-sheet-foot' },
+                        h(
+                          'button',
+                          { type: 'button', className: 'dp-link dp-sheet-mode', onClick: () => changeEntryMode('entries') },
+                          '逐条看',
+                        ),
+                      ),
+                    ),
+              ),
+              h('div', { className: 'dp-caps' }, ...capRow([
+                ['user', T.tabUser, user],
+                ['memory', T.tabMemory, notes],
+              ])),

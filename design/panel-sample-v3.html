@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>persona-panel-sample</title>
+<style>
+  /* 用 DSH 自己的 token，值取自 app.asar 里的静态色板 */
+  [data-theme="light"]{
+    --dsw-alias-bg-base:#fff;
+    --dsw-alias-bg-layer-1:#f9fafb;
+    --dsw-alias-label-primary:#0f1115;
+    --dsw-alias-label-secondary:#61666b;
+    --dsw-alias-label-tertiary:#81858c;
+    --dsw-alias-border-l1:rgba(0,0,0,.04);
+    --dsw-alias-border-l2:rgba(0,0,0,.1);
+    --dsw-alias-brand-primary:#0f1115;
+    --dsw-alias-state-warn-primary:#f59e0b;
+    --dsw-alias-state-error-primary:#ec1313;
+  }
+  [data-theme="dark"]{
+    --dsw-alias-bg-base:#151517;
+    --dsw-alias-bg-layer-1:#232324;
+    --dsw-alias-label-primary:#f9fafb;
+    --dsw-alias-label-secondary:#cfd3d6;
+    --dsw-alias-label-tertiary:#adb2b8;
+    --dsw-alias-border-l1:rgba(255,255,255,.06);
+    --dsw-alias-border-l2:rgba(255,255,255,.12);
+    --dsw-alias-brand-primary:#f9fafb;
+    --dsw-alias-state-warn-primary:#f59e0b;
+    --dsw-alias-state-error-primary:#ec1313;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;padding:32px 28px 56px;background:#8f9295;
+    font:13px/1.6 -apple-system,"Segoe UI","Noto Sans SC","Microsoft YaHei",sans-serif;
+  }
+  .stage{display:flex;gap:36px;align-items:flex-start;flex-wrap:wrap}
+  .col{display:flex;flex-direction:column;gap:8px}
+  .tag{font:11px/1 -apple-system,"Segoe UI",sans-serif;color:#fff;opacity:.85;letter-spacing:.04em}
+
+  /* ══════════ 面板（只用宿主 token） ══════════ */
+  .panel{
+    width:420px;height:600px;display:flex;flex-direction:column;
+    background:var(--dsw-alias-bg-base);color:var(--dsw-alias-label-primary);
+    border:1px solid var(--dsw-alias-border-l2);overflow:hidden;
+  }
+
+  .head{padding:18px 20px 8px}
+  .who{display:flex;align-items:baseline;gap:8px}
+  .who h2{margin:0;font-family:Georgia,"Source Han Serif SC","Songti SC",serif;font-size:20px;font-weight:600;line-height:1.2}
+  .seal{font-size:10px;color:var(--dsw-alias-label-secondary);border:1px solid var(--dsw-alias-border-l2);padding:1px 5px;border-radius:2px}
+  .origin{margin:5px 0 0;font-size:11px;color:var(--dsw-alias-label-tertiary)}
+
+  .tabs{display:flex;gap:15px;padding:8px 20px 0;border-bottom:1px solid var(--dsw-alias-border-l1);overflow:hidden}
+  .tab{appearance:none;border:0;background:none;padding:6px 0;font:inherit;font-size:12px;color:var(--dsw-alias-label-secondary);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap}
+  .tab[aria-selected="true"]{color:var(--dsw-alias-label-primary);font-weight:600;border-bottom-color:var(--dsw-alias-brand-primary)}
+  .tab:hover{color:var(--dsw-alias-label-primary)}
+
+  /* 事实：密度收紧，行间距 1.75，条间 6px */
+  .facts{flex:1;min-height:0;overflow:auto;list-style:none;margin:0;padding:2px 20px 0}
+  .fact{padding:6px 0 6px 10px;border-left:2px solid transparent}
+  .fact:hover{border-left-color:var(--dsw-alias-label-tertiary)}
+  .fact-text{margin:0;font-family:Georgia,"Source Han Serif SC","Songti SC",serif;font-size:13px;line-height:1.75;max-width:62ch}
+  .fact-meta{margin:1px 0 0;font-size:10px;color:var(--dsw-alias-label-tertiary)}
+  .fact-acts{display:flex;gap:9px;margin-top:3px;opacity:0;transition:opacity .12s}
+  .fact:hover .fact-acts,.fact:focus-within .fact-acts{opacity:1}
+  .fact-acts button{appearance:none;border:0;background:none;font:inherit;font-size:10.5px;color:var(--dsw-alias-label-secondary);cursor:pointer;padding:0}
+  .fact-acts button:hover{color:var(--dsw-alias-label-primary)}
+  .fact-acts button.danger:hover{color:var(--dsw-alias-state-error-primary)}
+  .fact.is-stale{border-left-color:var(--dsw-alias-state-warn-primary)}
+  .fact.is-stale .fact-meta{color:var(--dsw-alias-state-warn-primary)}
+
+  .sheet-foot{display:flex;align-items:center;padding:4px 20px 8px}
+  .add{appearance:none;border:0;background:none;font:inherit;font-size:11.5px;color:var(--dsw-alias-label-secondary);cursor:pointer;padding:2px 0}
+  .add:hover{color:var(--dsw-alias-label-primary)}
+  .mode{margin-left:auto;appearance:none;border:0;background:none;font:10.5px/1.6 inherit;color:var(--dsw-alias-label-tertiary);cursor:pointer;text-decoration:underline;text-decoration-style:dotted;text-underline-offset:3px}
+  .mode:hover{color:var(--dsw-alias-label-primary)}
+
+  /* 容量：挪到底部，一行两个，弱化 */
+  .caps{display:flex;gap:14px;align-items:center;padding:6px 20px 7px;border-top:1px solid var(--dsw-alias-border-l1);font-size:10px;color:var(--dsw-alias-label-tertiary)}
+  .cap{display:flex;align-items:center;gap:6px;min-width:0}
+  .cap b{font-weight:400;color:var(--dsw-alias-label-secondary)}
+  .cap-bar{position:relative;width:54px;height:2px;background:var(--dsw-alias-border-l2);flex:0 0 auto}
+  .cap-bar i{position:absolute;inset:0 auto 0 0;background:var(--dsw-alias-label-secondary);display:block}
+  .cap-bar u{position:absolute;top:-2px;bottom:-2px;left:90%;width:1px;background:var(--dsw-alias-state-warn-primary);text-decoration:none}
+  .cap-num{font-family:ui-monospace,Menlo,Consolas,monospace}
+
+  .foot{display:flex;align-items:center;gap:10px;padding:7px 20px 9px;border-top:1px solid var(--dsw-alias-border-l1);font-size:10.5px;color:var(--dsw-alias-label-tertiary)}
+  .foot .recall{appearance:none;border:0;background:none;font:inherit;font-size:10.5px;color:var(--dsw-alias-label-tertiary);cursor:pointer;text-decoration:underline;text-decoration-style:dotted;text-underline-offset:3px}
+  .foot .recall:hover{color:var(--dsw-alias-label-primary)}
+  .foot .grow{flex:1}
+  @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="stage">
+  <!-- 浅色 -->
+  <div class="col">
+    <span class="tag">LIGHT</span>
+    <div class="panel" data-theme="light">
+      <div class="head">
+        <div class="who"><h2>甲</h2><span class="seal">只读</span></div>
+        <p class="origin">认领 3 处目录 · 最近写入来自 C:\work\proj</p>
+      </div>
+      <div class="tabs" role="tablist">
+        <button class="tab" aria-selected="false">用户画像</button>
+        <button class="tab" aria-selected="true">角色笔记</button>
+        <button class="tab" aria-selected="false">技能</button>
+        <button class="tab" aria-selected="false">工作区</button>
+        <button class="tab" aria-selected="false">主题 57</button>
+        <button class="tab" aria-selected="false">复盘</button>
+      </div>
+      <ul class="facts">
+        <li class="fact">
+          <p class="fact-text">发布窗口：周四 18:00 之后不发版，周末没人值守。</p>
+          <p class="fact-meta">复盘 · proj · 11-20 · 128 天未动</p>
+          <div class="fact-acts"><button>编辑</button><button>↑</button><button>↓</button><button class="danger">删除</button></div>
+        </li>
+        <li class="fact">
+          <p class="fact-text">回滚优先级：出现 5xx 先回滚到上一个 tag，再查日志。</p>
+          <p class="fact-meta">复盘 · proj · 11-27 · 2 天未动</p>
+          <div class="fact-acts"><button>编辑</button><button>↑</button><button>↓</button><button class="danger">删除</button></div>
+        </li>
+        <li class="fact is-stale">
+          <p class="fact-text">连接池默认 20；要改就改 datasource.max-active，别只改应用配置。</p>
+          <p class="fact-meta">工具写 · 后端 · 07-14 · 132 天未动</p>
+          <div class="fact-acts"><button>编辑</button><button>↑</button><button>↓</button><button class="danger">删除</button></div>
+        </li>
+        <li class="fact">
+          <p class="fact-text">本机没有 Playwright，面板客户端改完按 Ctrl+R 重载，host 改动才需要重启。</p>
+          <p class="fact-meta">复盘 · dsh-persona-kit · 11-28 · 1 天未动</p>
+          <div class="fact-acts"><button>编辑</button><button>↑</button><button>↓</button><button class="danger">删除</button></div>
+        </li>
+        <li class="fact">
+          <p class="fact-text">写中文文件只走 edit/write 或 node fs；PowerShell 会毁编码。</p>
+          <p class="fact-meta">复盘 · dsh-persona-kit · 11-02 · 27 天未动</p>
+          <div class="fact-acts"><button>编辑</button><button>↑</button><button>↓</button><button class="danger">删除</button></div>
+        </li>
+        <li class="fact">
+          <p class="fact-text">命令一律用 pnpm；发布走 pnpm release，脚本会顺带改 CHANGELOG、打 tag、传 tgz。</p>
+          <p class="fact-meta">复盘 · dsh-persona-kit · 10-30 · 30 天未动</p>
+          <div class="fact-acts"><button>编辑</button><button>↑</button><button>↓</button><button class="danger">删除</button></div>
+        </li>
+      </ul>
+      <div class="sheet-foot">
+        <button class="add">+ 添加一条</button>
+        <button class="mode">整份文本</button>
+      </div>
+      <!-- 容量退到底部：一行两条，2px 细线 -->
+      <div class="caps">
+        <span class="cap"><b>用户画像</b><span class="cap-bar"><i style="width:2%"></i><u></u></span><span class="cap-num">27 / 1375</span></span>
+        <span class="cap"><b>角色笔记</b><span class="cap-bar"><i style="width:96%"></i><u></u></span><span class="cap-num">2887 / 3000</span></span>
+      </div>
+      <div class="foot">
+        <button class="recall">上轮召回 2 篇 · 331 字符</button>
+        <span class="grow"></span><span>已保存</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 深色 -->
+  <div class="col">
+    <span class="tag">DARK</span>
+    <div class="panel" data-theme="dark">
+      <div class="head">
+        <div class="who"><h2>甲</h2><span class="seal">只读</span></div>
+        <p class="origin">认领 3 处目录 · 最近写入来自 C:\work\proj</p>
+      </div>
+      <div class="tabs" role="tablist">
+        <button class="tab" aria-selected="false">用户画像</button>
+        <button class="tab" aria-selected="true">角色笔记</button>
+        <button class="tab" aria-selected="false">技能</button>
+        <button class="tab" aria-selected="false">工作区</button>
+        <button class="tab" aria-selected="false">主题 57</button>
+        <button class="tab" aria-selected="false">复盘</button>
+      </div>
+      <ul class="facts">
+        <li class="fact">
+          <p class="fact-text">发布窗口：周四 18:00 之后不发版，周末没人值守。</p>
+          <p class="fact-meta">复盘 · proj · 11-20 · 128 天未动</p>
+          <div class="fact-acts"><button>编辑</button><button>↑</button><button>↓</button><button class="danger">删除</button></div>
+        </li>
+        <li class="fact">
+          <p class="fact-text">回滚优先级：出现 5xx 先回滚到上一个 tag，再查日志。</p>
+          <p class="fact-meta">复盘 · proj · 11-27 · 2 天未动</p>
+          <div class="fact-acts"><button>编辑</button><button>↑</button><button>↓</button><button class="danger">删除</button></div>
+        </li>
+        <li class="fact is-stale">
+          <p class="fact-text">连接池默认 20；要改就改 datasource.max-active，别只改应用配置。</p>
+          <p class="fact-meta">工具写 · 后端 · 07-14 · 132 天未动</p>
+          <div class="fact-acts"><button>编辑</button><button>↑</button><button>↓</button><button class="danger">删除</button></div>
+        </li>
+        <li class="fact">
+          <p class="fact-text">本机没有 Playwright，面板客户端改完按 Ctrl+R 重载，host 改动才需要重启。</p>
+          <p class="fact-meta">复盘 · dsh-persona-kit · 11-28 · 1 天未动</p>
+          <div class="fact-acts"><button>编辑</button><button>↑</button><button>↓</button><button class="danger">删除</button></div>
+        </li>
+        <li class="fact">
+          <p class="fact-text">写中文文件只走 edit/write 或 node fs；PowerShell 会毁编码。</p>
+          <p class="fact-meta">复盘 · dsh-persona-kit · 11-02 · 27 天未动</p>
+          <div class="fact-acts"><button>编辑</button><button>↑</button><button>↓</button><button class="danger">删除</button></div>
+        </li>
+        <li class="fact">
+          <p class="fact-text">命令一律用 pnpm；发布走 pnpm release，脚本会顺带改 CHANGELOG、打 tag、传 tgz。</p>
+          <p class="fact-meta">复盘 · dsh-persona-kit · 10-30 · 30 天未动</p>
+          <div class="fact-acts"><button>编辑</button><button>↑</button><button>↓</button><button class="danger">删除</button></div>
+        </li>
+      </ul>
+      <div class="sheet-foot">
+        <button class="add">+ 添加一条</button>
+        <button class="mode">整份文本</button>
+      </div>
+      <div class="caps">
+        <span class="cap"><b>用户画像</b><span class="cap-bar"><i style="width:2%"></i><u></u></span><span class="cap-num">27 / 1375</span></span>
+        <span class="cap"><b>角色笔记</b><span class="cap-bar"><i style="width:96%"></i><u></u></span><span class="cap-num">2887 / 3000</span></span>
+      </div>
+      <div class="foot">
+        <button class="recall">上轮召回 2 篇 · 331 字符</button>
+        <span class="grow"></span><span>已保存</span>
+      </div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

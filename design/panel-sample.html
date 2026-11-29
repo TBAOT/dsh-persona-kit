@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>persona-panel-sample</title>
+<style>
+  :root{
+    --paper:#ECEDE8;
+    --ink:#1D211F;
+    --muted:#5E6863;
+    --rule:#C7CBC5;
+    --seal:#93392C;
+    --indigo:#2C4A52;
+    --white:#FCFCFA;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;padding:40px 32px 64px;
+    background:#D9DBD4;
+    font:13px/1.6 -apple-system,"Segoe UI","Noto Sans SC","Microsoft YaHei",sans-serif;
+    color:var(--ink);
+  }
+  .stage{display:flex;gap:40px;align-items:flex-start;flex-wrap:wrap}
+  .stage-note{max-width:280px;font-size:12px;line-height:1.75;color:#3C433F}
+  .stage-note h1{font-size:13px;letter-spacing:.02em;margin:0 0 10px;font-weight:600}
+  .stage-note p{margin:0 0 10px}
+  .stage-note code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px;background:#CBCEC6;padding:1px 4px}
+
+  /* ── 面板本体（420px 宽，模拟会话右侧栏） ───────────────── */
+  .panel{
+    width:420px;height:640px;background:var(--paper);
+    display:flex;flex-direction:column;
+    border:1px solid #B9BDB6;
+    box-shadow:0 1px 0 #fff inset;
+    position:relative;overflow:hidden;
+  }
+
+  /* 头部：名字 + 一句归属 */
+  .head{padding:22px 24px 14px}
+  .who{display:flex;align-items:baseline;gap:10px}
+  .who h2{
+    margin:0;font-family:Georgia,"Source Han Serif SC","Songti SC",serif;
+    font-size:21px;font-weight:600;letter-spacing:.01em;line-height:1.2;
+  }
+  .who .seal{
+    font-size:10.5px;color:var(--seal);border:1px solid var(--seal);
+    padding:1px 5px;border-radius:2px;letter-spacing:.08em;line-height:1.5;
+  }
+  .origin{margin:6px 0 0;font-size:11px;color:var(--muted)}
+
+  /* 标尺：面板唯一的大胆元素 */
+  .meters{padding:2px 24px 14px;display:flex;flex-direction:column;gap:9px}
+  .meter{display:flex;align-items:center;gap:10px}
+  .meter-label{flex:0 0 56px;font-size:11px;color:var(--muted)}
+  .ruler{position:relative;flex:1;height:6px;background:#D5D8D1}
+  .ruler i{position:absolute;inset:0 auto 0 0;background:var(--indigo);display:block}
+  .ruler b{ /* 90% 阈值刻线 */
+    position:absolute;top:-3px;bottom:-3px;width:1px;background:var(--seal);left:90%;opacity:.75;
+  }
+  .ruler em{
+    position:absolute;left:90%;top:-14px;transform:translateX(-50%);
+    font-family:ui-monospace,Menlo,Consolas,monospace;font-size:9px;font-style:normal;
+    color:var(--seal);opacity:.65;letter-spacing:.02em;
+  }
+  .tabs .count{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:10px;opacity:.7;margin-left:3px}
+  .tab-more{margin-left:auto;opacity:.8}
+  .meter-num{flex:0 0 auto;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:10.5px;color:var(--muted);min-width:64px;text-align:right}
+  .meter[data-warn="1"] .meter-num{color:var(--seal)}
+
+  /* 分段页签：当前项用墨黑下划线，其余退成灰 */
+  .tabs{display:flex;gap:18px;padding:0 24px;border-bottom:1px solid var(--rule)}
+  .tab{
+    appearance:none;border:0;background:none;padding:9px 0 8px;font:inherit;font-size:12.5px;
+    color:var(--muted);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;
+  }
+  .tab[aria-selected="true"]{color:var(--ink);font-weight:600;border-bottom-color:var(--ink)}
+  .tab:hover{color:var(--ink)}
+
+  /* 编辑态：只有脏了才出现的动作条 */
+  .toolbar{
+    display:flex;align-items:center;gap:10px;
+    padding:10px 24px;border-bottom:1px solid var(--rule);background:#E4E6E0;
+  }
+  .toolbar .grow{flex:1}
+  .toolbar .state{font-size:11px;color:var(--muted)}
+  .toolbar .state b{color:var(--seal);font-weight:600}
+  .btn{
+    appearance:none;border:1px solid var(--rule);background:var(--white);color:var(--ink);
+    font:inherit;font-size:11.5px;padding:4px 10px;border-radius:2px;cursor:pointer;
+  }
+  .btn:hover{border-color:#9AA19B}
+  .btn-primary{background:var(--ink);border-color:var(--ink);color:var(--paper);font-weight:600}
+  .btn-primary:hover{background:#000}
+
+  /* 条目：左侧发丝竖线标记"一条"，没有卡片、没有编号 */
+  .list{flex:1;min-height:0;overflow:auto;padding:12px 24px 8px;display:flex;flex-direction:column}
+  .entry{
+    display:flex;align-items:flex-start;gap:10px;
+    padding:9px 0 9px 12px;border-left:2px solid var(--rule);
+    max-width:62ch;
+  }
+  .entry + .entry{margin-top:2px}
+  .entry:hover{border-left-color:var(--indigo)}
+  .entry p{margin:0;flex:1;font-family:Georgia,"Source Han Serif SC","Songti SC",serif;font-size:13px;line-height:1.85}
+  .entry .age{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:10px;color:var(--muted);opacity:0;transition:opacity .12s;padding-top:3px}
+  .entry:hover .age,.entry.is-hot .age{opacity:.9}
+  .entry .more{
+    appearance:none;border:0;background:none;color:var(--muted);cursor:pointer;
+    font:inherit;font-size:14px;line-height:1;padding:2px 2px;opacity:0;transition:opacity .12s;
+  }
+  .entry:hover .more,.entry.is-hot .more{opacity:1}
+  .entry .more:hover{color:var(--ink)}
+  .entry.is-stale{border-left-color:var(--seal)}
+  .entry.is-stale .age{color:var(--seal);opacity:.9}
+
+  .add{
+    appearance:none;border:0;background:none;color:var(--muted);cursor:pointer;
+    font:inherit;font-size:12px;text-align:left;padding:10px 0 10px 14px;
+  }
+  .add:hover{color:var(--ink)}
+  .list-meta{margin:0 0 0 14px;font-size:10.5px;line-height:1.7;color:var(--muted);opacity:.85;max-width:56ch}
+
+  /* 页脚：只留一行，容量数字已经上移到标尺 */
+  .foot{
+    display:flex;align-items:center;gap:12px;
+    padding:9px 24px 11px;border-top:1px solid var(--rule);
+    font-size:11px;color:var(--muted);
+  }
+  .foot .recall{
+    appearance:none;border:0;background:none;font:inherit;font-size:11px;color:var(--muted);
+    cursor:pointer;text-decoration:underline;text-decoration-style:dotted;text-underline-offset:3px;
+  }
+  .foot .recall:hover{color:var(--ink)}
+  .foot .grow{flex:1}
+
+  @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="stage">
+  <!-- ───────────────── 样板 ───────────────── -->
+  <div class="panel" role="region" aria-label="记忆面板样板">
+    <div class="head">
+      <div class="who">
+        <h2>甲</h2>
+        <span class="seal">只读</span>
+      </div>
+      <p class="origin">记忆 · 认领 3 处目录 · 会话写自 C:\work\proj</p>
+    </div>
+
+    <!-- 容量标尺：这一层还剩多少，一眼看到 -->
+    <div class="meters">
+      <div class="meter">
+        <span class="meter-label">用户画像</span>
+        <span class="ruler"><i style="width:2%"></i><b></b></span>
+        <span class="meter-num">27 / 1375</span>
+      </div>
+      <div class="meter" data-warn="1">
+        <span class="meter-label">角色笔记</span>
+        <span class="ruler"><i style="width:83%"></i><b></b><em>90%</em></span>
+        <span class="meter-num">2490 / 3000</span>
+      </div>
+    </div>
+
+    <div class="tabs" role="tablist">
+      <button class="tab" role="tab" aria-selected="false">用户画像</button>
+      <button class="tab" role="tab" aria-selected="true">角色笔记</button>
+      <button class="tab" role="tab" aria-selected="false">主题 <span class="count">38</span></button>
+      <button class="tab" role="tab" aria-selected="false">复盘</button>
+      <button class="tab tab-more" role="tab" aria-selected="false" title="技能 · 工作区">更多 ▾</button>
+    </div>
+
+    <!-- 只有改过才出现的动作条（样板里正好是"脏"的状态） -->
+    <div class="toolbar">
+      <span class="state"><b>1 条改动未保存</b></span>
+      <span class="grow"></span>
+      <button class="btn">撤销</button>
+      <button class="btn btn-primary">保存</button>
+    </div>
+
+    <div class="list">
+      <div class="entry">
+        <p>发布窗口：周四 18:00 之后不发版，周末没人值守。</p>
+        <span class="age">128 天未动</span>
+        <button class="more" title="编辑这条">⋯</button>
+      </div>
+      <div class="entry is-hot">
+        <p>回滚优先级：出现 5xx 先回滚到上一个 tag，再查日志。</p>
+        <span class="age">6 天未动</span>
+        <button class="more" title="编辑这条">⋯</button>
+      </div>
+      <div class="entry is-stale">
+        <p>连接池默认 20；要改就改 datasource.max-active，别只改应用配置。</p>
+        <span class="age">132 天未动</span>
+        <button class="more" title="编辑这条">⋯</button>
+      </div>
+      <button class="add">+ 添加一条</button>
+      <p class="list-meta">最近写入 11-29 · 上次后台整理 11-20 · 超过 90% 后新增会转存主题</p>
+    </div>
+
+    <div class="foot">
+      <button class="recall">上轮召回 2 篇 · 331 字符</button>
+      <span class="grow"></span>
+      <span>已保存</span>
+    </div>
+  </div>
+
+  <!-- ───────────────── 说明（不属于设计，供评审） ───────────────── -->
+  <div class="stage-note">
+    <h1>样板 v1 · 420px</h1>
+    <p><b>视线只有一个落点</b>：顶部两条容量标尺。<code>90%</code> 处那道竖线是阈值——越过它就写不进常驻了，所以它值得占最显眼的位置。</p>
+    <p><b>动作按需出现</b>：没改就没有保存条；条目悬停才出现 <code>⋯</code> 和时间。不存在"这按钮什么时候能点"的问题。</p>
+    <p><b>层级只靠发丝线和留白</b>：没有卡片、没有阴影、没有圆角堆叠；条目左边那 2px 竖线就是"这是一条"。</p>
+    <p><b>红只用在两件事</b>：只读印章、以及超过 90% 那天（现在 83%，数字已经先变红预警）。</p>
+    <p>页脚原来的四个读数（条数 · 主题数 · 召回 · 保存态）砍到一个召回按钮 + 保存态：条数已经变成标尺上的数字。</p>
+  </div>
+</div>
+</body>
+</html>

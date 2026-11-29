@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>persona-panel-sample</title>
+<style>
+  :root{
+    --paper:#ECEDE8;
+    --ink:#1D211F;
+    --muted:#5E6863;
+    --rule:#C7CBC5;
+    --seal:#93392C;
+    --indigo:#2C4A52;
+    --white:#FCFCFA;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;padding:36px 32px 60px;
+    background:#D9DBD4;
+    font:13px/1.6 -apple-system,"Segoe UI","Noto Sans SC","Microsoft YaHei",sans-serif;
+    color:var(--ink);
+  }
+  .stage{display:flex;gap:44px;align-items:flex-start;flex-wrap:wrap}
+  .stage-note{max-width:300px;font-size:12px;line-height:1.75;color:#3C433F}
+  .stage-note h1{font-size:12.5px;margin:0 0 10px;font-weight:600;letter-spacing:.02em}
+  .stage-note p{margin:0 0 9px}
+  .stage-note b{font-weight:600}
+  .stage-note code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px;background:#CBCEC6;padding:1px 4px}
+
+  /* ══════════ 面板 ══════════ */
+  .panel{
+    width:420px;height:660px;background:var(--paper);color:var(--ink);
+    display:flex;flex-direction:column;border:1px solid #B9BDB6;overflow:hidden;
+  }
+
+  /* 头部 */
+  .head{padding:20px 24px 10px}
+  .who{display:flex;align-items:baseline;gap:10px}
+  .who h2{margin:0;font-family:Georgia,"Source Han Serif SC","Songti SC",serif;font-size:21px;font-weight:600;line-height:1.2}
+  .seal{font-size:10.5px;color:var(--seal);border:1px solid var(--seal);padding:1px 5px;border-radius:2px;letter-spacing:.08em}
+  .origin{margin:6px 0 0;font-size:11px;color:var(--muted)}
+
+  /* 容量：一行小字 + 3px 细条，退到背景里 */
+  .cap{display:flex;align-items:center;gap:10px;padding:10px 24px 0}
+  .cap-label{font-size:11px;color:var(--muted)}
+  .cap-bar{position:relative;flex:1;height:3px;background:#D5D8D1;max-width:120px}
+  .cap-bar i{position:absolute;inset:0 auto 0 0;background:var(--indigo);display:block}
+  .cap-bar b{position:absolute;top:-3px;bottom:-3px;left:90%;width:1px;background:var(--seal);opacity:.7}
+  .cap-num{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:10.5px;color:var(--muted)}
+
+  /* 页签：全部保留，当前项墨色下划线 */
+  .tabs{display:flex;gap:16px;padding:12px 24px 0;border-bottom:1px solid var(--rule);flex-wrap:nowrap;overflow:hidden}
+  .tab{appearance:none;border:0;background:none;padding:7px 0 7px;font:inherit;font-size:12px;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap}
+  .tab[aria-selected="true"]{color:var(--ink);font-weight:600;border-bottom-color:var(--ink)}
+  .tab:hover{color:var(--ink)}
+
+  /* 主体：事实列表才是主角 */
+  .facts{flex:1;min-height:0;overflow:auto;list-style:none;margin:0;padding:4px 24px 0}
+  .fact{padding:11px 0 11px 12px;border-left:2px solid transparent}
+  .fact:hover{border-left-color:var(--indigo);background:#E8EAE4}
+  .fact-text{
+    margin:0;font-family:Georgia,"Source Han Serif SC","Songti SC",serif;
+    font-size:13.5px;line-height:1.85;max-width:62ch;
+  }
+  .fact-meta{margin:3px 0 0;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:10px;color:var(--muted);opacity:.8}
+  .fact-acts{display:flex;gap:10px;margin-top:4px;opacity:0;transition:opacity .12s}
+  .fact:hover .fact-acts,.fact:focus-within .fact-acts{opacity:1}
+  .fact-acts button{appearance:none;border:0;background:none;font:inherit;font-size:11px;color:var(--muted);cursor:pointer;padding:0}
+  .fact-acts button:hover{color:var(--ink)}
+  .fact-acts button.danger:hover{color:var(--seal)}
+  .fact.is-stale{border-left-color:var(--seal)}
+  .fact.is-stale .fact-meta{color:var(--seal);opacity:.9}
+
+  .sheet-foot{display:flex;align-items:center;gap:12px;padding:8px 24px 12px}
+  .add{appearance:none;border:0;background:none;font:inherit;font-size:12px;color:var(--muted);cursor:pointer;padding:2px 0}
+  .add:hover{color:var(--ink)}
+  .mode{margin-left:auto;appearance:none;border:0;background:none;font:inherit;font-size:10.5px;color:var(--muted);cursor:pointer;text-decoration:underline;text-decoration-style:dotted;text-underline-offset:3px}
+  .mode:hover{color:var(--ink)}
+
+  /* 页脚：两项 */
+  .foot{display:flex;align-items:center;gap:12px;padding:9px 24px 10px;border-top:1px solid var(--rule);font-size:11px;color:var(--muted)}
+  .foot .recall{appearance:none;border:0;background:none;font:inherit;font-size:11px;color:var(--muted);cursor:pointer;text-decoration:underline;text-decoration-style:dotted;text-underline-offset:3px}
+  .foot .recall:hover{color:var(--ink)}
+  .foot .grow{flex:1}
+  @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="panel" role="region" aria-label="记忆面板 样板 v2">
+    <div class="head">
+      <div class="who">
+        <h2>甲</h2>
+        <span class="seal">只读</span>
+      </div>
+      <p class="origin">认领 3 处目录 · 最近写入来自 C:\work\proj</p>
+    </div>
+
+    <div class="cap">
+      <span class="cap-label">角色笔记</span>
+      <span class="cap-bar"><i style="width:96%"></i><b></b></span>
+      <span class="cap-num">2887 / 3000 · 35 条</span>
+    </div>
+
+    <div class="tabs" role="tablist">
+      <button class="tab" role="tab" aria-selected="false">用户画像</button>
+      <button class="tab" role="tab" aria-selected="true">角色笔记</button>
+      <button class="tab" role="tab" aria-selected="false">技能</button>
+      <button class="tab" role="tab" aria-selected="false">工作区</button>
+      <button class="tab" role="tab" aria-selected="false">主题 57</button>
+      <button class="tab" role="tab" aria-selected="false">复盘</button>
+    </div>
+
+    <ul class="facts">
+      <li class="fact">
+        <p class="fact-text">发布窗口：周四 18:00 之后不发版，周末没人值守。</p>
+        <p class="fact-meta">复盘 · proj · 11-20 · 128 天未动</p>
+        <div class="fact-acts">
+          <button>编辑</button><button>↑</button><button>↓</button><button class="danger">删除</button>
+        </div>
+      </li>
+      <li class="fact">
+        <p class="fact-text">回滚优先级：出现 5xx 先回滚到上一个 tag，再查日志。</p>
+        <p class="fact-meta">复盘 · proj · 11-27 · 2 天未动</p>
+        <div class="fact-acts">
+          <button>编辑</button><button>↑</button><button>↓</button><button class="danger">删除</button>
+        </div>
+      </li>
+      <li class="fact is-stale">
+        <p class="fact-text">连接池默认 20；要改就改 datasource.max-active，别只改应用配置。</p>
+        <p class="fact-meta">工具写 · 后端 · 07-14 · 132 天未动</p>
+        <div class="fact-acts">
+          <button>编辑</button><button>↑</button><button>↓</button><button class="danger">删除</button>
+        </div>
+      </li>
+      <li class="fact">
+        <p class="fact-text">本机没有 Playwright，面板客户端改完按 Ctrl+R 重载，host 改动才需要重启。</p>
+        <p class="fact-meta">复盘 · dsh-persona-kit · 11-28 · 1 天未动</p>
+        <div class="fact-acts">
+          <button>编辑</button><button>↑</button><button>↓</button><button class="danger">删除</button>
+        </div>
+      </li>
+      <li class="fact">
+        <p class="fact-text">写中文文件只走 edit/write 或 node fs；PowerShell 会毁编码。</p>
+        <p class="fact-meta">复盘 · dsh-persona-kit · 11-02 · 27 天未动</p>
+        <div class="fact-acts">
+          <button>编辑</button><button>↑</button><button>↓</button><button class="danger">删除</button>
+        </div>
+      </li>
+    </ul>
+
+    <div class="sheet-foot">
+      <button class="add">+ 添加一条</button>
+      <button class="mode">整份文本</button>
+    </div>
+
+    <div class="foot">
+      <button class="recall">上轮召回 2 篇 · 331 字符</button>
+      <span class="grow"></span>
+      <span>已保存</span>
+    </div>
+  </div>
+
+  <div class="stage-note">
+    <h1>样板 v2 · 420px</h1>
+    <p><b>主角换成了内容。</b>第一眼看到的是"这条记忆写了什么"，不是条数、不是标尺、不是按钮。</p>
+    <p><b>数字退到一行。</b>容量变成 <code>2887 / 3000 · 35 条</code> 加一条 3px 细线，只在你关心"还剩多少"时才看它。</p>
+    <p><b>每条自己带出处。</b>下面那行 10px 小字是 `谁写的 · 哪个目录 · 日期 · 多久没动`——超过 90 天会像第三条那样标红。</p>
+    <p><b>动作只在该条上出现。</b>悬停才出 `编辑 / ↑ / ↓ / 删除`，不留一排常驻按钮抢视线。</p>
+    <p><b>要改整份</b>再点右下角「整份文本」——它从主界面降级成一个开关，不再是你打开面板第一眼看到的东西。</p>
+    <p><b>页签一个没删</b>，只是当前项用墨色下划线＋加粗，其余退成灰；「主题 57」「已失效 N 条」这种计数留在页签上，点开才展开。</p>
+  </div>
+</div>
+</body>
+</html>

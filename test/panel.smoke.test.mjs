@@ -44,114 +44,88 @@ function loadPanel(seed = []) {
   return import('../lib/client/panel.js').then(() => (capturedFactory ? capturedFactory(require) : null))
 }
 
-test('the panel renders once without throwing', async () => {
-  const plugin = await loadPanel()
-  assert.ok(plugin && typeof plugin.apply === 'function', '面板模块必须导出 apply')
-
+function register(plugin) {
   const registered = []
-  const ctx = {
+  plugin.apply({
     slots: {
-      inject: (name, register) => register(),
+      inject: (name, inject) => inject(),
       register: (slot, component) => {
         registered.push({ slot, component })
         return () => {}
       },
     },
-  }
-  plugin.apply(ctx)
-
+  })
   const main = registered.find((entry) => entry.slot?.name === 'main')
   assert.ok(main, '主面板必须注册到 main slot')
+  return main
+}
 
-  // Render with empty props: this is where a hoisting/TDZ mistake surfaces.
+/** 面板 useState 的顺序：locale, state, selected, tab, user, notes, … */
+function seedPanel(overrides = {}) {
+  const draft = {
+    text: '第一条事实\n§\n第二条事实',
+    loaded: '第一条事实\n§\n第二条事实',
+    usage: { used: 20, limit: 900, percent: 2 },
+    file: 'C:/x/memory.md',
+    details: [
+      { text: '第一条事实', origin: { kind: 'review', cwd: 'C:\\work\\proj' }, lastTouchedAt: '2026-11-20T00:00:00Z' },
+      { text: '第二条事实', origin: null, lastTouchedAt: '2026-01-01T00:00:00Z' },
+    ],
+  }
+  return [
+    'zh', // locale
+    { personas: [{ id: '甲', name: '甲', workspaces: [], limits: { user: 800, memory: 900 } }] }, // state
+    '甲', // selected
+    overrides.tab ?? 'memory', // tab
+    draft, // user
+    draft, // notes
+  ]
+}
+
+const draftForPool = { text: '', loaded: '', usage: { used: 0, limit: 900, percent: 0 }, file: '' }
+
+test('the panel renders once without throwing', async () => {
+  const plugin = await loadPanel()
+  const main = register(plugin)
   const tree = main.component({})
   assert.ok(tree, '渲染结果不能为空')
 
-  // 同一棵树在英文下也要能渲染：语言只在 h() 里做文本替换，不该改变结构。
   Object.defineProperty(globalThis, 'navigator', { value: { language: 'en-US' }, configurable: true })
   try {
-    const english = main.component({})
-    assert.ok(english, '英文渲染结果不能为空')
+    assert.ok(main.component({}), '英文渲染结果不能为空')
   } finally {
     delete globalThis.navigator
   }
 })
 
-test('the panel renders the editing view with real state', async () => {
-  // 有数据时才走的路径（编辑页、按条/整份切换）平时测不到，这里喂一份 state 进去。
-  const draft = {
-    text: '第一条事实\n§\n第二条事实',
-    loaded: '第一条事实\n§\n第二条事实',
-    usage: { used: 20, limit: 900, percent: 2 },
-    file: 'C:/x/memory.md',
-  }
-  const plugin = await loadPanel([
-    'zh', // locale
-    { personas: [{ id: '甲', name: '甲', workspaces: [], limits: { user: 800, memory: 900 } }] },
-    '甲',
-    'memory',
-    draft,
-    draft,
-  ])
-  const registered = []
-  plugin.apply({
-    slots: {
-      inject: (name, register) => register(),
-      register: (slot, component) => {
-        registered.push({ slot, component })
-        return () => {}
-      },
-    },
-  })
-  const main = registered.find((entry) => entry.slot?.name === 'main')
-  const tree = main.component({})
-  const flat = JSON.stringify(tree)
-  assert.match(flat, /"className":"dp-editor-bar"/, '编辑页应当出现"整份文本 / 按条"切换')
-  assert.match(flat, /"className":"dp-manuscript"/, '默认仍是整份文本模式')
-})
-
-test('choosing "by entry" renders one row per fact', async () => {
-  const draft = {
-    text: '第一条事实\n§\n第二条事实',
-    loaded: '第一条事实\n§\n第二条事实',
-    usage: { used: 20, limit: 900, percent: 2 },
-    file: 'C:/x/memory.md',
-  }
-  // localStorage 里记着上次选"按条"
-  globalThis.window = { __ModuleLoader__: { load() {} }, localStorage: { getItem: () => 'entries' } }
-  const plugin = await loadPanel([
-    'zh', // locale
-    { personas: [{ id: '甲', name: '甲', workspaces: [], limits: { user: 800, memory: 900 } }] },
-    '甲',
-    'memory',
-    draft,
-    draft,
-  ])
-
-  const registered = []
-  plugin.apply({
-    slots: {
-      inject: (name, register) => register(),
-      register: (slot, component) => {
-        registered.push({ slot, component })
-        return () => {}
-      },
-    },
-  })
-  const main = registered.find((entry) => entry.slot?.name === 'main')
-  // localStorage 要在渲染之后才撤：useState 的初值是在 component() 里读的
+test('the memory page renders facts with their provenance', async () => {
+  const plugin = await loadPanel(seedPanel())
+  const main = register(plugin)
   const flat = JSON.stringify(main.component({}))
-  delete globalThis.window.localStorage
-  assert.match(flat, /"className":"dp-row-list"/, '按条模式应渲染条目列表')
+
+  assert.match(flat, /"className":"dp-facts"/, '默认就是逐条看，列表必须出现')
   assert.match(flat, /第一条事实/)
   assert.match(flat, /第二条事实/)
-  assert.equal(flat.includes('"className":"dp-manuscript"'), false, '按条模式不渲染整份文本域')
+  assert.match(flat, /review|复盘/, '每条下面要带来源')
+  assert.match(flat, /"className":"dp-caps"/, '容量细线在底部')
+  assert.match(flat, /"data-stale":"1"/, '超过 90 天没动的条目要标 stale')
+})
+
+test('the whole-text editor is one click away, and remembered', async () => {
+  // localStorage 里记着上次选了"整份文本"
+  globalThis.window = { __ModuleLoader__: { load() {} }, localStorage: { getItem: () => 'text' } }
+  const plugin = await loadPanel(seedPanel())
+  const main = register(plugin)
+  const flat = JSON.stringify(main.component({}))
+  delete globalThis.window.localStorage
+
+  assert.match(flat, /"className":"dp-manuscript"/, '整份文本模式要渲染 textarea')
+  assert.equal(flat.includes('"className":"dp-facts"'), false, '此时不渲染逐条列表')
 })
 
 test('the workspaces tab renders pool entries as text, not objects', async () => {
   // 回归：池子接口改成 {text, hash, origin} 之后，原来的预览仍把整个对象当 React 子节点渲染，
   // 于是点「工作区」直接白屏（Objects are not valid as a React child）。
-  const draft = { text: '', loaded: '', usage: { used: 0, limit: 900, percent: 0 }, file: '' }
   const pool = {
     id: 'default',
     empty: false,
@@ -173,14 +147,14 @@ test('the workspaces tab renders pool entries as text, not objects', async () =>
     { personas: [{ id: '甲', name: '甲', workspaces: [], limits: { user: 800, memory: 900 } }] },
     '甲',
     'projects',
-    draft,
-    draft,
+    draftForPool,
+    draftForPool,
     0,
     [],
     '',
     [],
     false,
-    'text',
+    'entries',
     -1,
     [],
     false,
@@ -204,19 +178,10 @@ test('the workspaces tab renders pool entries as text, not objects', async () =>
   ]
 
   const plugin = await loadPanel(seed)
-  const registered = []
-  plugin.apply({
-    slots: {
-      inject: (name, register) => register(),
-      register: (slot, component) => {
-        registered.push({ slot, component })
-        return () => {}
-      },
-    },
-  })
-  const main = registered.find((entry) => entry.slot?.name === 'main')
+  const main = register(plugin)
   const tree = main.component({})
   const flat = JSON.stringify(tree)
+
   assert.match(flat, /未认领池里的一条记忆/, '池子条目要按文本渲染')
   assert.match(flat, /复盘/, '条目下面要显示来源')
 
