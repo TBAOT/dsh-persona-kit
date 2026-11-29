@@ -951,3 +951,44 @@ test('history lists what was invalidated or expired, and can show everything', a
     assert.equal(all.body.count, 2)
   })
 })
+
+test('the panel can move an entry out and back through the api', async () => {
+  await withTempHome(async (home) => {
+    const { writeEntries, readEntries, entryHash } = await import('../lib/store.js')
+    const { listTopicsSync } = await import('../lib/topics.js')
+    const { ctx, call } = fakeHost()
+    apply(ctx, {})
+    const headers = { 'x-dsh-persona-kit': '1' }
+
+    const rows = ['第一条：发布窗口周四 18:00', '第二条：连接池默认 20', '第三条：评审两人']
+    await writeEntries('甲', 'memory', rows)
+
+    const moved = await callApi(call, {
+      method: 'POST',
+      url: '/dsh-persona-kit/api/evict',
+      headers,
+      body: { id: '甲', target: 'memory', which: entryHash(rows[1]).slice(0, 6) },
+    })
+    assert.equal(moved.status, 200, JSON.stringify(moved.body))
+    assert.match(moved.body.slug, /^移出-/)
+    assert.deepEqual(await readEntries('甲', 'memory'), [rows[0], rows[2]])
+    assert.ok(listTopicsSync('甲').some((topic) => topic.slug === moved.body.slug))
+
+    const back = await callApi(call, {
+      method: 'POST',
+      url: '/dsh-persona-kit/api/evict',
+      headers,
+      body: { id: '甲', restore: true, slug: moved.body.slug },
+    })
+    assert.equal(back.status, 200, JSON.stringify(back.body))
+    assert.equal((await readEntries('甲', 'memory')).length, 3)
+
+    const bad = await callApi(call, {
+      method: 'POST',
+      url: '/dsh-persona-kit/api/evict',
+      headers,
+      body: { id: '甲', target: 'topic', which: 'x' },
+    })
+    assert.equal(bad.status, 400, 'target 只能是 user / memory')
+  })
+})

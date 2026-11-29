@@ -124,13 +124,13 @@ DSH 自家 compaction 生成摘要时会产生 `compaction/summary` 事件（带
 
 | 情形 | 行为 |
 |---|---|
-| 常驻 ≥90%，`add` 新条目 | **不拒绝**，转存为 topic（内容不丢，只是不进常驻层），回执会说明 |
+| 常驻 ≥90%，`add` 新条目 | **默认拒绝**，回执列出最久没被处理的 3 条候选（含原文）与两条出路：patch 合并 / 明确说「把第 N 条移出常驻」。0.34 起不再自动转存 |
 | 批量写完后常驻 >100% | 整批拒绝，并告诉你差多少字符（通常是 `patch` 把条目改长了） |
 | 单条 `add` >120 字 | 拒绝，要求压成一句话 |
 | 主题正文 >4000 字 | 拒绝，要求拆分 |
 | 完全重复的 `add` | 拒绝（"已有完全相同的条目"） |
 
-`addOverflow: 'reject'` 可恢复"超限即拒"；`routeThreshold: 0` 关掉转存（只剩 100% 硬检查）。
+`addOverflow` 三档：`reject`（默认，拒绝并给候选）/ `evict` / `topic`（旧行为，自动转存）；`routeThreshold: 0` 关掉整套阈值（只剩 100% 硬检查）。
 
 **遗忘不是删除**：`patch` 会让旧条目转 `superseded` 并留下"被谁顶替"的 hash；过期条目（`ttlDays`，默认 memory 180 天）只在读侧过滤，文件里仍在；`GET /memory/history` 可查。
 
@@ -157,6 +157,10 @@ DSH 自家 compaction 生成摘要时会产生 `compaction/summary` 事件（带
 
 - **想让它记住**：正常说话就行，复盘会写；不需要说"记住这个"。
 - **想让它忘/改**：直接说"把那条删掉/改成…"；或去面板编辑。
+- **常驻满了怎么办**：默认**拒绝**新 `add`，回执列出最久没被处理的 3 条候选（带原文）；
+  两条出路：用 `patch` 合并进某条，或说「把第 N 条移出常驻」。
+  面板里常驻 ≥90% 时，底部会出现「移出最久未用」——先预览是哪条，再确认；移出的原文进主题 `移出-<日期>-<hash6>`，
+  在「主题」视图里点「搬回常驻」即可原样回来。
 - **改常驻条目**：面板「用户画像 / 角色笔记」默认就是**逐条列表**——一条一段正文，下面是来源小字
   （`复盘 · proj · 11-20 · 128 天未动`），悬停出 `编辑 / ↑ / ↓ / 删除`；超 120 字标琥珀，超过 90 天没动左侧竖线变琥珀。
   要批量改用右下角「整份文本」（`§` 分隔，选择记在 localStorage）；磁盘格式始终是 `§` 连接的文本。
@@ -189,8 +193,8 @@ DSH 自家 compaction 生成摘要时会产生 `compaction/summary` 事件（带
 | `recallTopN` / `recallBudget` | 3 / 400 | 每轮召回几篇、块多大 |
 | `recallSlices` / `recallSliceChars` | `true` / 120 | 是否给最靠前的两篇配正文片段，片段多长。关掉就只给指针（省 ~150 字符） |
 | `recallScorer` / `recallAlpha` | `keyword` / 0.5 | 打分方式：`keyword`（默认）、`semantic`（本地字符 n-gram）、`hybrid`（按 alpha 混合）。**实测见第 10 节：语义/混合都不如关键词，默认不要改** |
-| `routeThreshold` | 0.9 | 到这个占用比就把 `add` 转存主题 |
-| `addOverflow` | `topic` | 改成 `reject` 则恢复"超限即拒" |
+| `routeThreshold` | 0.9 | 到这个占用比就按 `addOverflow` 处理（默认拒绝） |
+| `addOverflow` | `reject` | `reject` 拒绝并给候选全文；`evict` 自动移出最老一条；`topic` 转存主题（0.34 前的旧行为） |
 | `consolidate` / `consolidateThreshold` / `consolidateCooldownMs` | `true` / 0.9 / 30 分钟 | 后台整理轮的开关、触发线、冷却 |
 | `staleDays` / `consolidateAgeHint` | 90 / 8 | 多久没被处理算"陈旧"（0 关闭）；整理轮最多列几条陈旧条目给模型看 |
 | `compactionSummary` | `true` | 把 DSH 压缩出来的摘要写进主题库（每 session 每小时一次） |

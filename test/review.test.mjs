@@ -533,7 +533,7 @@ test('an unparseable answer still leaves a metric line', async () => {
     assert.equal(metrics.reason, 'parse-failed')
   })
 })
-test('a full resident tier turns a review add into a topic instead of rejecting it', async () => {
+test('a full resident tier rejects the add and names the stalest entries', async () => {
   await withTempHome(async (home) => {
     const dir = path.join(home, 'personas', 'tester', 'memory')
     await mkdir(dir, { recursive: true })
@@ -546,13 +546,33 @@ test('a full resident tier turns a review add into a topic instead of rejecting 
     await tick()
 
     const log = await readFile(path.join(home, 'personas', 'tester', 'review', 'log.jsonl'), 'utf8')
-    assert.match(log, /"redirected":true/)
-
-    const topicFiles = await readdir(path.join(home, 'personas', 'tester', 'topics'))
-    assert.equal(topicFiles.length, 1)
+    assert.match(log, /"reason":"threshold"/, '满了要记下"被阈值拒绝"')
+    assert.match(log, /最久没被处理的条目/, '回执要带候选，模型才知道合并谁')
+    // 默认不再把新事实转成主题：topics 目录不该凭空多出一篇
+    const topics = await readdir(path.join(home, 'personas', 'tester', 'topics')).catch(() => [])
+    assert.deepEqual(topics, [], '默认 addOverflow=reject，不该偷偷建主题')
 
     const metrics = JSON.parse((await waitForFile(path.join(home, 'personas', 'tester', 'review', 'metrics.jsonl'))).trim().split('\n').pop())
-    assert.equal(metrics.redirected, 1)
+    assert.equal(metrics.status, 'rejected')
+  })
+})
+
+test("addOverflow:'topic' still routes the add into the library when asked explicitly", async () => {
+  await withTempHome(async (home) => {
+    const dir = path.join(home, 'personas', 'tester', 'memory')
+    await mkdir(dir, { recursive: true })
+    await writeFile(path.join(dir, 'memory.md'), `<!-- dsh-persona-kit v1 target=memory -->\n${'规则'.repeat(400)}\n`, 'utf8')
+
+    const host = fakeHost([{ text: JSON.stringify({ ops: [{ target: 'memory', action: 'add', content: '一条新规则' }] }), finishKind: 'stop' }])
+    apply(host.ctx, { personaId: 'tester', routeThreshold: 0.01, addOverflow: 'topic' })
+    await feedTurn(host)
+    await emit(host.listeners, 'agent/turn-stopping', { agent: { id: 'session-1' }, turn: 9 })
+    await tick()
+
+    const log = await readFile(path.join(home, 'personas', 'tester', 'review', 'log.jsonl'), 'utf8')
+    assert.match(log, /"redirected":true/)
+    const topicFiles = await readdir(path.join(home, 'personas', 'tester', 'topics'))
+    assert.equal(topicFiles.length, 1)
   })
 })
 test('a bare acknowledgement skips the review and says why', async () => {

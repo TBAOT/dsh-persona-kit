@@ -50,7 +50,11 @@ const dictionaryEnd = source.indexOf('const EN_RULES')
 const code = source.slice(0, source.indexOf('const EN = {')) + source.slice(dictionaryEnd)
 
 /** Strings that stay Chinese on purpose. */
-const ALLOWED = new Set(['切换界面语言 / Switch UI language', '中文'])
+const ALLOWED = new Set([
+  '切换界面语言 / Switch UI language',
+  '中文',
+  '移出-', // slug 前缀，不是文案
+])
 
 test('every Chinese UI literal in the panel has an English entry or a rule', () => {
   const literals = new Set()

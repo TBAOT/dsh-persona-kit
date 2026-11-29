@@ -201,10 +201,12 @@ test('a nearly full tier refuses new entries but still accepts rewrites and remo
   const full = [`${base.repeat(7)} ZETA`]
   assert.ok(full[0].length >= limit * 0.9)
 
+  // 0.34 起默认是 reject；redirect 变成显式配置（addOverflow:'topic'）
   const diverted = applyOperations(
     full,
     [{ action: 'add', content: '打印机墨盒读不到时换一支即可', topic: 'printer', summary: '墨盒读不到就换一支' }],
     limit,
+    { addOverflow: 'topic' },
   )
   assert.equal(diverted.ok, true)
   assert.equal(diverted.redirects.length, 1)
@@ -214,9 +216,15 @@ test('a nearly full tier refuses new entries but still accepts rewrites and remo
   assert.equal(diverted.redirects[0].summary, '墨盒读不到就换一支')
   assert.equal(diverted.redirects[0].slugHint, 'printer')
 
-  const refused = applyOperations(full, [{ action: 'add', content: '再来一条' }], limit, { addOverflow: 'reject' })
+  // 默认（reject）：满了就拒绝，并把候选条目原文交回去，否则模型无法合并
+  const refused = applyOperations(full, [{ action: 'add', content: '再来一条' }], limit, {
+    candidates: [{ text: '打印机墨盒读不到时换一支即可', age: 132 }],
+  })
   assert.equal(refused.ok, false)
   assert.equal(refused.blocked, 'threshold')
+  assert.match(refused.error, /打印机墨盒读不到时换一支即可/, '回执要带候选原文')
+  assert.match(refused.error, /132 天未动/)
+  assert.match(refused.error, /移出常驻/, '回执要给出第二条出路')
 
   // A near-duplicate add is a rewrite, and a rewrite is never routed away by the
   // threshold — that is how a full tier gets smaller instead of spawning topics.
