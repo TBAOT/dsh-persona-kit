@@ -1,5 +1,16 @@
 # 变更日志
 
+## 0.25.1
+
+修白屏：点「工作区」整块面板消失。
+
+- 起因：0.24.0 把 `/unclaimed` 的条目从字符串改成 `{ text, hash, origin }`，池子预览那段仍在把**整个对象**
+  当 React 子节点渲染 —— React 报 `Objects are not valid as a React child`，整个面板卸载，看起来就是白屏。
+- 现在池子只渲染一份列表：`text` + 来源行，删掉了重复的预览列表。
+- 回归测试 `the workspaces tab renders pool entries as text, not objects`：喂真实 pool 渲染并**结构断言**
+  `dp-pool-text` 的子节点必须是字符串。已做变异验证——把旧写法注回去，测试立刻失败。
+- 只有客户端改动：**刷新页面（Ctrl+R）即可**，不用重启。
+
 ## 0.25.0
 
 LongMemEval 跑分的工具链就位（等数据到位即可出数字）。

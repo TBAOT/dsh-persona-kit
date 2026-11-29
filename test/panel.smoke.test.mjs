@@ -147,3 +147,94 @@ test('choosing "by entry" renders one row per fact', async () => {
   assert.match(flat, /第二条事实/)
   assert.equal(flat.includes('"className":"dp-manuscript"'), false, '按条模式不渲染整份文本域')
 })
+
+test('the workspaces tab renders pool entries as text, not objects', async () => {
+  // 回归：池子接口改成 {text, hash, origin} 之后，原来的预览仍把整个对象当 React 子节点渲染，
+  // 于是点「工作区」直接白屏（Objects are not valid as a React child）。
+  const draft = { text: '', loaded: '', usage: { used: 0, limit: 900, percent: 0 }, file: '' }
+  const pool = {
+    id: 'default',
+    empty: false,
+    user: {
+      entries: [
+        {
+          text: '未认领池里的一条记忆',
+          hash: 'abcdef123456',
+          origin: { kind: 'review', sessionId: 'session-1', cwd: 'C:\\work\\proj', at: '2026-11-20T00:00:00Z' },
+        },
+      ],
+      usage: { used: 12, limit: 800, percent: 2 },
+    },
+    memory: { entries: [], usage: { used: 0, limit: 900, percent: 0 } },
+    workspaces: [],
+  }
+  const seed = [
+    'zh',
+    { personas: [{ id: '甲', name: '甲', workspaces: [], limits: { user: 800, memory: 900 } }] },
+    '甲',
+    'projects',
+    draft,
+    draft,
+    0,
+    [],
+    '',
+    [],
+    false,
+    'text',
+    -1,
+    [],
+    false,
+    false,
+    null,
+    null,
+    [],
+    false,
+    null,
+    null,
+    [],
+    '',
+    '',
+    false,
+    '',
+    '',
+    [],
+    '',
+    '',
+    pool,
+  ]
+
+  const plugin = await loadPanel(seed)
+  const registered = []
+  plugin.apply({
+    slots: {
+      inject: (name, register) => register(),
+      register: (slot, component) => {
+        registered.push({ slot, component })
+        return () => {}
+      },
+    },
+  })
+  const main = registered.find((entry) => entry.slot?.name === 'main')
+  const tree = main.component({})
+  const flat = JSON.stringify(tree)
+  assert.match(flat, /未认领池里的一条记忆/, '池子条目要按文本渲染')
+  assert.match(flat, /复盘/, '条目下面要显示来源')
+
+  // 结构断言：dp-pool-text 的子节点必须是字符串。旧代码把整个条目对象塞进 React 子节点，
+  // stub 不会报错（真实 React 会白屏），所以这里检查形状而不是渲染结果。
+  const textNodes = []
+  const walk = (node) => {
+    if (Array.isArray(node)) {
+      for (const child of node) walk(child)
+      return
+    }
+    if (!node || typeof node !== 'object') return
+    if (node.props?.className === 'dp-pool-text') textNodes.push(node)
+    for (const child of node.children ?? []) walk(child)
+  }
+  walk(tree)
+  assert.ok(textNodes.length >= 1, '应当渲染出 dp-pool-text')
+  for (const node of textNodes) {
+    assert.equal(typeof node.children[0], 'string', '条目文本必须是字符串，不能是对象')
+  }
+})
