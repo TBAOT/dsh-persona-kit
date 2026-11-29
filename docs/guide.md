@@ -53,6 +53,10 @@
   实测代价：14 题平均注入 180 → 331 字符，命中率不变（86%），平均少 0.29 个主题指针——换来的是"不用开文件就能看到答案"；
 - 一轮只注入一次（按 turn 去重）；空消息/斜杠命令/寒暄（嗯、好、继续…）跳过；
 - 任何异常都只记录 `outcome` 不打断这一轮；`recallTopN: 0` 可整体关闭。
+- **时间词**：问句里出现「上周 / 上个月 / 去年 / 11 月 / 最近 7 天 / 2026-05」这类说法时，会解析成日期区间，
+  正文里落在区间内的 `## YYYY-MM-DD` 段落加权 ×1.5（解析不出就不加权）。
+- **按需深挖**：自动召回只给 3 篇标题；模型觉得不够时可以调用 `memory_lookup(query, since?, until?, limit?)`，
+  在主题库与常驻里查**正文片段**（带段落日期，单次 ≤1200 字符）。它和召回共用同一个检索器，不会出现两套答案。
 
 ## 4. 写路径：谁在写、什么时候写
 
@@ -191,6 +195,7 @@ DSH 自家 compaction 生成摘要时会产生 `compaction/summary` 事件（带
 | `topicsIndexLimit` | 1200 | 主题索引的字符预算。列不完时末尾会写明「另有 N 个主题未列出」以及去哪找 |
 | `topicTtlDays` | 90 | 主题多久不更新就不再注入（0 = 永不过期） |
 | `recallTopN` / `recallBudget` | 3 / 400 | 每轮召回几篇、块多大 |
+| `lookup` / `lookupChars` / `lookupLimit` | `true` / 1200 / 5 | `memory_lookup` 工具的开关、单次输出上限、最多几篇主题 |
 | `recallSlices` / `recallSliceChars` | `true` / 120 | 是否给最靠前的两篇配正文片段，片段多长。关掉就只给指针（省 ~150 字符） |
 | `recallScorer` / `recallAlpha` | `keyword` / 0.5 | 打分方式：`keyword`（默认）、`semantic`（本地字符 n-gram）、`hybrid`（按 alpha 混合）。**实测见第 10 节：语义/混合都不如关键词，默认不要改** |
 | `routeThreshold` | 0.9 | 到这个占用比就按 `addOverflow` 处理（默认拒绝） |

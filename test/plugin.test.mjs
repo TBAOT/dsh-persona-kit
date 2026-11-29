@@ -63,11 +63,12 @@ const tick = () => new Promise((resolve) => setTimeout(resolve, 20))
 /** The plugin no longer preloads at creation; keep the call sites harmless. */
 const fireCreated = (host, agent) => (host.listeners.get('agent/created') ?? []).forEach((handler) => handler({ agent }))
 
-test('registers one memory tool and three prompt sections', async () => {
+test('registers the memory tools and three prompt sections', async () => {
   await withTempHome(async () => {
     const host = fakeHost()
     apply(host.ctx, { personaId: 'tester' })
-    assert.deepEqual([...host.tools.keys()], ['memory'])
+    // 0.36 起多了一个只读的 memory_lookup（自动召回不够时按需深挖）
+    assert.deepEqual([...host.tools.keys()].sort(), ['memory', 'memory_lookup'])
     assert.deepEqual([...host.sections.keys()].sort(), ['persona:memory', 'persona:topics', 'persona:user'])
   })
 })
