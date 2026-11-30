@@ -1,5 +1,20 @@
 # 变更日志
 
+## 0.50.0
+
+会话「角色」视图里两处**不该出现的东西**：右侧角色列表、底部输入框。
+
+- **右侧角色列表**（红框）：这个视图的角色由会话决定，再给一份切换器是多余的第二选择器。
+  `Panel` 新增 `hideSpine`，`PersonaView` 传 `true`；侧边栏入口保持原样（那里需要切换角色）。
+- **底部输入框**（绿框）：它是宿主 `conversation.composer.dock` 的一部分，没有 per-view 开关。
+  做法是 `PersonaView` 挂载期间给 `document.body` 打 `data-dp-persona-view`，
+  用 CSS 收起 `[data-composer-seat]` / `[data-conversation-composer-overlay]`，卸载即移除——
+  别的视图完全不受影响。
+- 测试 270 项（新增：`hideSpine` 去掉角色列表、默认保留）。
+
+> 输入框这条依赖宿主内部属性名（`data-composer-seat`），已在 asar 里核实存在，但它不属于公开接口；
+> 若 DSH 改名，此处会静默失效（表现为输入框又出现），届时按新属性名替换即可。
+
 ## 0.49.2
 
 你说对了：记忆内容**本来就**在自己的滚动容器里（`.dp-facts{flex:1;min-height:0;overflow:auto}`），

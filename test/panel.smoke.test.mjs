@@ -182,3 +182,18 @@ test('the workspaces tab renders pool entries as text, not objects', async () =>
     assert.equal(typeof node.children[0], 'string', '条目文本必须是字符串，不能是对象')
   }
 })
+
+test('hideSpine drops the persona list, and the panel keeps it by default', async () => {
+  // 会话「角色」视图里角色已由会话决定，右侧再给一份切换器是多余的第二选择器。
+  const { main } = await render({ state: { personas: [persona] }, selected: '甲' })
+
+  const withSpine = JSON.stringify(main.component({ __seed: { state: { personas: [persona] }, selected: '甲' } }))
+  assert.match(withSpine, /"className":"dp-spine"/, '默认（侧边栏入口）要有角色列表')
+
+  const withoutSpine = JSON.stringify(
+    main.component({ __seed: { state: { personas: [persona] }, selected: '甲' }, hideSpine: true }),
+  )
+  // 注意：样式表里也有 .dp-spine 文本，所以只认元素属性，不认 CSS。
+  assert.equal(withoutSpine.includes('"className":"dp-spine"'), false, '会话视图里不该再渲染角色列表')
+  assert.match(withoutSpine, /"className":"dp-doc"/, '主体内容还在')
+})
