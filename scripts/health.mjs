@@ -14,6 +14,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { summarizeMetrics, formatHealth } from '../lib/health.js'
 import { readCompatSync } from '../lib/compat.js'
+import { collectStats, formatExtractionLine } from '../lib/extract.js'
 
 const DSH_HOME = process.env.DSH_HOME || path.join(os.homedir(), '.dsh')
 const arg = (name) => process.argv.find((item) => item.startsWith(`--${name}=`))?.split('=')[1]
@@ -53,6 +54,8 @@ for (const persona of personas) {
   checked += 1
   if (summary.verdict === 'ok') verified += 1
   console.log(formatHealth(persona, summary))
+  // 抽取质量顺带打一行：验收不该等人提醒才做。
+  console.log(`   ${formatExtractionLine(collectStats(persona, { home: DSH_HOME }))}`)
   if (summary.verdict === 'unverified') {
     unverified += 1
     console.log('   注意：窗口内每条都记成 unknown——这是指标归属缺陷（0.8.4 及更早没有按 turn 记录），',
