@@ -19,6 +19,15 @@ test('text without frontmatter is left alone', () => {
   assert.equal(body, '# 只有正文')
 })
 
+test('a BOM before the frontmatter does not hide the description', () => {
+  // 真机踩过：PowerShell 写出的 SKILL.md 带 BOM，整段 front matter 被当成正文，
+  // 索引行只剩名字、没有描述——"装了却不知道什么时候用"。
+  const { meta, body } = parseFrontmatter('\uFEFF---\nname: bom-skill\ndescription: 带 BOM 也要能读\n---\n\n# 正文')
+  assert.equal(meta.name, 'bom-skill')
+  assert.equal(meta.description, '带 BOM 也要能读')
+  assert.match(body, /# 正文/)
+})
+
 async function withTempHome(fn) {
   const home = await mkdtemp(path.join(os.tmpdir(), 'dsh-persona-kit-skills-'))
   const previous = process.env.DSH_HOME

@@ -1,5 +1,17 @@
 # 变更日志
 
+## 0.47.1
+
+真机检查装好的 `karpathy-guidelines` 时，发现它**带了 BOM**——于是"装上了但没描述"。
+
+- 现象：`SKILL.md` 首字节是 `\ufeff`，`parseFrontmatter` 的 `startsWith('---')` 失败，
+  front matter 整段被当成正文 → 索引行只剩 `- karpathy-guidelines`，**没有描述、没有 whenToUse**。
+  这等于"看得见名字，但不知道什么时候该用"。
+- 根因还是那个老坑：文件是我用 PowerShell 写出来的，`Set-Content -Encoding UTF8` 加了 BOM。
+- 修法两条：① 该文件已重写为无 BOM；② `parseFrontmatter` **先剥 BOM** 再判断——
+  用户用记事本/PS 造技能也会踩，插件必须容错。
+- 测试 267 项（新增：带 BOM 的 SKILL.md 仍能解析出 description）。
+
 ## 0.47.0
 
 装完技能却"用不上"的问题：**技能索引改成按目录签名失效**。
