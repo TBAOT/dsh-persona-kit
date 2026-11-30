@@ -42,7 +42,8 @@
     "scripts/trash.mjs",
     "scripts/suggest-aliases.mjs",
     "scripts/bench-by-type.mjs",
-    "scripts/tune-scoring.mjs"
+    "scripts/tune-scoring.mjs",
+    "scripts/extract-stats.mjs"
   ],
   "scripts": {
     "test": "node --test",
@@ -61,7 +62,8 @@
     "trash": "node scripts/trash.mjs",
     "alias": "node scripts/suggest-aliases.mjs",
     "bench-types": "node scripts/bench-by-type.mjs",
-    "tune": "node scripts/tune-scoring.mjs"
+    "tune": "node scripts/tune-scoring.mjs",
+    "extract-stats": "node scripts/extract-stats.mjs"
   },
   "engines": {
     "dsh": ">=0.2.2-rc.1",

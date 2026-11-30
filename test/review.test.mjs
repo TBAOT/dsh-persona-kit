@@ -394,8 +394,9 @@ test('everyTurns skips intermediate turns', async () => {
   })
 })
 
-test('over-limit edits are rejected per target and recorded', async () => {
+test('an over-limit edit is redirected to a topic and recorded, not silently dropped', async () => {
   await withTempHome(async (home) => {
+    // 0.44 起：超单条上限的常驻写入不再整条被拒，而是原文改道写主题（事不丢）。
     const reply = JSON.stringify({ ops: [{ target: 'user', action: 'add', content: 'x'.repeat(200) }] })
     const host = fakeHost(reply)
     apply(host.ctx, { personaId: 'tester', userLimit: 150 })
@@ -404,9 +405,8 @@ test('over-limit edits are rejected per target and recorded', async () => {
     await tick()
 
     const log = await readFile(path.join(home, 'personas', 'tester', 'review', 'log.jsonl'), 'utf8')
-    assert.match(log, /"rejected"/)
-    assert.match(log, /上限/)
-    assert.match(log, /"status":"rejected"/)
+    assert.match(log, /"tooLongRedirected"/, '要记下这次改道')
+    assert.match(log, /"target":"topic"/, '内容应当落到主题库')
   })
 })
 
