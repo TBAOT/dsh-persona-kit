@@ -50,6 +50,10 @@ const factsTotal = withFacts.reduce((sum, record) => sum + record.facts.length, 
 const opsTotal = withFacts.reduce((sum, record) => sum + (Array.isArray(record.ops) ? record.ops.length : 0), 0)
 const factOnlyRounds = withFacts.filter((record) => record.facts.length > 0 && (record.ops ?? []).length === 0)
 const orphans = records.reduce((sum, record) => sum + Number(record.orphanOps ?? 0), 0)
+// 被改道进主题的条目（版本号 / 超长）：这数字是"常驻没被过程记录污染"的证据。
+const redirects = records.flatMap((record) => record.redirectedToTopic ?? [])
+const redirectReasons = new Map()
+for (const item of redirects) redirectReasons.set(item.reason, (redirectReasons.get(item.reason) ?? 0) + 1)
 
 // 写入内容的过程记录占比：用 ops 的 content（常驻条目）判定
 const residentContents = withFacts
@@ -70,6 +74,9 @@ console.log(`日志 ${records.length} 轮｜写入 ${applied.length} 次（常�
 if (rejectReasons.size) {
   console.log(`被拒原因：${[...rejectReasons.entries()].map(([key, count]) => `${key}×${count}`).join('、')}`)
 }
+if (redirects.length) {
+  console.log(`改道写主题：${redirects.length} 次（${[...redirectReasons.entries()].map(([key, count]) => `${key}×${count}`).join('、')}）`)
+}
 
 console.log('')
 if (!withFacts.length) {
@@ -86,6 +93,13 @@ if (!withFacts.length) {
   }
   console.log(`  写入常驻里的「过程记录」占比（启发式）：${pct(processLike.length, residentContents.length)}（${processLike.length}/${residentContents.length}）`)
   for (const text of processLike.slice(0, 5)) console.log(`    ✗ ${String(text).slice(0, 70)}`)
+
+  // 老数据会把比例拉高：拦截机制上线后写的东西才代表现状，所以单列最近几条。
+  console.log('  最近 5 条常驻写入（看拦截后是否变干净）：')
+  for (const op of withFacts.flatMap((record) => record.ops ?? []).filter((op) => op?.target === 'user' || op?.target === 'memory').slice(-5)) {
+    const text = String(op.content ?? '').replace(/\s+/g, ' ')
+    console.log(`    ${looksLikeProcess(text) ? '✗' : '✓'} ${text.slice(0, 66)}`)
+  }
 }
 
 console.log('')
