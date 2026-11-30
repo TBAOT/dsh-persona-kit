@@ -699,3 +699,89 @@ test('a stream without a usage chunk says so instead of reporting zeros silently
     assert.match(String(metrics.recall.outcome), /unknown|disabled/)
   })
 })
+
+/** 让 review 跑一轮：喂一条用户消息，然后触发 turn-stopping，并等到日志落盘。 */
+async function runOneTurn(host, { sessionId = 'session-extract', turn = 3, text: userText = '把发布窗口改成周四 18:00 之后不发版' } = {}) {
+  await emit(host.listeners, 'session/event', { id: sessionId }, {
+    type: 'user/message',
+    message: { content: [{ type: 'text', text: userText }] },
+  })
+  const before = host.calls.length
+  await emit(host.listeners, 'agent/turn-stopping', { agent: { id: sessionId }, turn })
+  // review 是 fire-and-forget：等它调用过模型、再把写盘的时间留够，否则下一轮读不到上一轮的结果。
+  for (let i = 0; i < 80 && host.calls.length === before; i += 1) await tick()
+  await new Promise((resolve) => setTimeout(resolve, 300))
+}
+
+test('the review prompt carries an observation date, the topic index and what this session already wrote', async () => {
+  await withTempHome(async (home) => {
+    const { writeTopic } = await import('../lib/topics.js')
+    await writeTopic('tester', { slug: 'deploy-window', summary: '发布窗口与回滚', keywords: '发布', content: '周四 18:00 之后不发版。' })
+
+    const host = fakeHost([
+      { text: JSON.stringify({ facts: [{ text: '发布窗口：周四 18:00 之后不发版', kind: 'decision', when: '2026-11-20' }], ops: [{ from: 0, target: 'memory', action: 'add', content: '发布窗口：周四 18:00 之后不发版' }] }), finishKind: 'stop' },
+      { text: JSON.stringify({ facts: [], ops: [], why: '本轮只是进度同步' }), finishKind: 'stop' },
+    ])
+    apply(host.ctx, { personaId: 'tester' })
+    await runOneTurn(host)
+
+    const prompt = host.calls[0].messages[1].content[0].text
+    assert.match(prompt, /Observation Date/, '要有观察日期做时间锚')
+    assert.match(prompt, /现有主题/, '要把主题索引喂进去，避免盲写重复主题')
+    assert.match(prompt, /deploy-window/, '主题索引里要能看到已有主题')
+    assert.match(prompt, /本会话已写入/, '要告诉它本会话写过什么')
+
+    // 第二轮：本会话已写清单里应当出现第一条
+    await runOneTurn(host, { turn: 4, text: '顺便把评审规则也记一下' })
+    const second = host.calls.at(-1).messages[1].content[0].text
+    assert.ok(second.includes('本会话已写入') && second.includes('发布窗口'), '第二轮要看到第一轮写过什么')
+  })
+})
+
+test('an op that does not point back at a fact is dropped and counted', async () => {
+  await withTempHome(async (home) => {
+    const host = fakeHost([
+      {
+        text: JSON.stringify({
+          facts: [{ text: '用户偏好简短回答', kind: 'preference' }],
+          ops: [
+            { from: 0, target: 'user', action: 'add', content: '偏好：回答要短' },
+            { from: 7, target: 'user', action: 'add', content: '这条指向不存在的事实' },
+          ],
+        }),
+        finishKind: 'stop',
+      },
+    ])
+    apply(host.ctx, { personaId: 'tester' })
+    await runOneTurn(host)
+
+    const userFile = path.join(home, 'personas', 'tester', 'memory', 'user.md')
+    const written = await readFile(userFile, 'utf8')
+    assert.match(written, /回答要短/, '指回 fact 的那条要落库')
+    assert.equal(written.includes('指向不存在的事实'), false, '指不回来的 op 要丢掉')
+
+    const log = await readFile(path.join(home, 'personas', 'tester', 'review', 'log.jsonl'), 'utf8')
+    assert.match(log, /"orphanOps":1/, '丢掉的 op 要记账')
+  })
+})
+
+test('when nothing is written the log records the facts it saw and why', async () => {
+  await withTempHome(async (home) => {
+    const host = fakeHost([
+      {
+        text: JSON.stringify({
+          facts: [{ text: '用户今天只是来同步进度', kind: 'episode' }],
+          ops: [],
+          why: '一次性进度，不是可复用判据',
+        }),
+        finishKind: 'stop',
+      },
+    ])
+    apply(host.ctx, { personaId: 'tester' })
+    await runOneTurn(host)
+
+    const log = await readFile(path.join(home, 'personas', 'tester', 'review', 'log.jsonl'), 'utf8')
+    assert.match(log, /一次性进度，不是可复用判据/, 'why 要落日志')
+    assert.match(log, /"facts":\[/, '抽到的 facts 也要留档，方便看"抽到了却没落库"')
+  })
+})
