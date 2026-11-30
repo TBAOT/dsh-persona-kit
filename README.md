@@ -85,6 +85,8 @@ pnpm bench     # 对任意 JSONL 题集报 hit@1 / hit@N / 注入字符 / 耗时
 ## 深入了解
 
 - [docs/guide.md](docs/guide.md) —— 原理、配置项、容量规则、已知限制（想弄明白"为什么这样设计"看这份）
+- [docs/design-writes.md](docs/design-writes.md) —— **一条内容怎么被记住**：抽取→落库→校验→改道→容量，含日志字段与不变式
+- [docs/benchmark.md](docs/benchmark.md) —— 检索质量怎么量：probe 14 题、LongMemEval 60 题、参数扫描结论
 - [CHANGELOG.md](CHANGELOG.md) —— 每个版本改了什么
 - [Releases](https://github.com/TBAOT/dsh-persona-kit/releases) —— 安装包（含文档与截图）
 

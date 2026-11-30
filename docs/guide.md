@@ -2,6 +2,19 @@
 
 一页讲清：它怎么记住东西、提示词里出现什么、写进去会发生什么、满了怎么办、出问题看哪里。
 
+## 0. 文档地图
+
+| 想知道 | 看这份 |
+|---|---|
+| **一条内容怎么被记住**（抽取→落库→校验→改道→容量，含 log 字段与不变式） | [design-writes.md](design-writes.md) |
+| 原理、配置项、容量规则、日常操作、已知限制 | 本文（下面 §1 起） |
+| 检索质量怎么量（probe 14 题 / LongMemEval 60 题 / 参数扫描） | [benchmark.md](benchmark.md) |
+| 为什么单条 120 字、常驻怎么分配 | [plan-resident-index.md](plan-resident-index.md) |
+| 只读档与上限的来龙去脉 | [plan-memory-policy.md](plan-memory-policy.md) |
+| DSH 升级后哪些接口变了 | [compatibility.md](compatibility.md) |
+| 当前状态与最近一次体检 | [status.md](status.md) |
+| 一次真实记忆整理（改了什么、为什么） | [memory-cleanup-2026-11-30.md](memory-cleanup-2026-11-30.md) |
+
 ## 1. 它是什么
 
 给 DSH 加一层「按角色独立的长期记忆」：每个角色自己有用户画像、自己的笔记、自己的主题库。
@@ -60,6 +73,9 @@
   在主题库与常驻里查**正文片段**（带段落日期，单次 ≤1200 字符）。它和召回共用同一个检索器，不会出现两套答案。
 
 ## 4. 写路径：谁在写、什么时候写
+
+> 想先看"一条内容从被抽到到落盘，中间过了几道关"的全景，看 [design-writes.md](design-writes.md)；
+> 本节讲每条通道的细节。
 
 ### 4.1 对话里显式写（`memory` 工具）
 

@@ -1,5 +1,17 @@
 # 变更日志
 
+## 0.45.3
+
+文档入口：把"一条内容怎么被记住"接到显眼处。
+
+- `docs/guide.md` 顶部新增 **§0 文档地图**（8 份文档各自回答什么问题），并在 §4 写路径处指向
+  [design-writes.md](docs/design-writes.md)。
+- `README.md` 的「深入了解」补上 `design-writes.md` 与 `benchmark.md`——之前它们存在但没人能从入口找到。
+- 新增 `test/docs-links.test.mjs`：扫描 README 与 docs/ 下所有相对 `.md` 链接，**死链会让测试红**
+  （已用注入坏链接的方式验证过它真的会失败，不是空跑）。
+
+测试 261 项。
+
 ## 0.45.2
 
 `pnpm extract-stats` 加两处，让"拦截有没有起作用"能被看见。
