@@ -1,5 +1,17 @@
 # 变更日志
 
+## 0.47.2
+
+`pnpm skills`：把"提示词里那段技能索引"**逐字打出来**，用来回答"我装了技能为什么没有"。
+
+- 输出与注入提示词的内容**完全一致**（同一个 `renderSkillIndex`）；
+- 还会标出每个技能缺不缺 `description` / `whenToUse`——本轮 `karpathy-guidelines` 的问题就是这样暴露的；
+- 顺带记一条对 DSH 的确认：`SystemPromptUpdate` 的类型是 **`'in-history'`**，
+  也就是系统提示词在会话中途变更是以**追加 system 消息**的方式送达，不是静默丢弃。
+  所以"插件不缓存 + DSH 会补发"这条链路理论上通。
+
+测试 267 项。
+
 ## 0.47.1
 
 真机检查装好的 `karpathy-guidelines` 时，发现它**带了 BOM**——于是"装上了但没描述"。
