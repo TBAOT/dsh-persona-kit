@@ -1,5 +1,20 @@
 # 变更日志
 
+## 0.42.1
+
+重启后 `compat.lastError` 暴露了两个真问题，一起修。
+
+- **`memory_lookup` 从未注册成功**：DSH 0.2.2-rc.5 要求每个工具声明
+  `output: { schema, render }`，0.36 加这个工具时漏了 → 整条注册失败，`compat.lastError` 里记着
+  `tool "memory_lookup" must declare output …`。已补上声明，并加一条测试锁住"**每个注册的工具都必须有 output 契约**"。
+- **`pnpm audit` 以前看不见这类故障**：只有 `pnpm doctor` 会打印 `lastError`，而它不会主动跑。
+  现在 `auditPersona` 直接把 `compat.lastError` 报成 `runtime-last-error`（error 级）——
+  这次的故障本该在体检里出现，而不是等重启后我去翻文件才发现。
+- 测试 255 项（新增：工具 output 契约、`runtime-last-error` 两条）。
+
+> 教训记一笔：0.36 的 3 条测试用的是**假宿主**，它对工具声明没有任何校验，所以漏了 `output` 也全绿。
+> 这类"契约型"要求必须有专门的断言，不能靠端到端测试偶然覆盖。
+
 ## 0.42.0
 
 修一个"记忆会悄悄退化"的问题：**自动新建的主题从来没有检索别名**。

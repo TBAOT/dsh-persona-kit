@@ -72,3 +72,19 @@ test('lookup can be switched off', async () => {
     assert.equal(tools.has('memory_lookup'), false)
   })
 })
+
+test('every registered tool declares the output contract DSH requires', async () => {
+  await withTempHome(async () => {
+    resetCompat()
+    resetRecall()
+    const { ctx, tools } = hostWithTools()
+    applyMemory(ctx, { personaId: '查看' })
+    assert.ok(tools.size >= 2, '应当注册 memory 与 memory_lookup')
+    for (const [name, tool] of tools) {
+      // DSH 0.2.2-rc.5 的硬要求：缺 output 会让整条工具注册失败（compat.lastError 会记下来）。
+      assert.ok(tool.output && typeof tool.output === 'object', `${name} 缺少 output 声明`)
+      assert.ok(tool.output.schema, `${name} 的 output 缺少 schema`)
+      assert.equal(typeof tool.output.render, 'function', `${name} 的 output 缺少 render`)
+    }
+  })
+})
