@@ -533,11 +533,12 @@ test('an unparseable answer still leaves a metric line', async () => {
     assert.equal(metrics.reason, 'parse-failed')
   })
 })
-test('a full resident tier rejects the add and names the stalest entries', async () => {
+test('a full resident tier moves the stalest entry out instead of refusing the write', async () => {
   await withTempHome(async (home) => {
     const dir = path.join(home, 'personas', 'tester', 'memory')
     await mkdir(dir, { recursive: true })
-    await writeFile(path.join(dir, 'memory.md'), `<!-- dsh-persona-kit v1 target=memory -->\n${'规则'.repeat(400)}\n`, 'utf8')
+    const oldText = '规则'.repeat(400)
+    await writeFile(path.join(dir, 'memory.md'), `<!-- dsh-persona-kit v1 target=memory -->\n${oldText}\n`, 'utf8')
 
     const host = fakeHost([{ text: JSON.stringify({ ops: [{ target: 'memory', action: 'add', content: '一条新规则' }] }), finishKind: 'stop' }])
     apply(host.ctx, { personaId: 'tester', routeThreshold: 0.01 })
@@ -545,13 +546,35 @@ test('a full resident tier rejects the add and names the stalest entries', async
     await emit(host.listeners, 'agent/turn-stopping', { agent: { id: 'session-1' }, turn: 9 })
     await tick()
 
-    const log = await readFile(path.join(home, 'personas', 'tester', 'review', 'log.jsonl'), 'utf8')
-    assert.match(log, /"reason":"threshold"/, '满了要记下"被阈值拒绝"')
-    assert.match(log, /最久没被处理的条目/, '回执要带候选，模型才知道合并谁')
-    // 默认不再把新事实转成主题：topics 目录不该凭空多出一篇
-    const topics = await readdir(path.join(home, 'personas', 'tester', 'topics')).catch(() => [])
-    assert.deepEqual(topics, [], '默认 addOverflow=reject，不该偷偷建主题')
+    // 新事实写进去了，旧条目被移出（不是整条被拒）
+    const memory = await readFile(path.join(dir, 'memory.md'), 'utf8')
+    assert.match(memory, /一条新规则/, '新事实要进常驻')
+    assert.equal(memory.includes(oldText.slice(0, 40)), false, '最久没被处理的那条要被移出')
 
+    // 移出的原文进了主题，名字里带"移出-"，可搬回
+    const topics = await readdir(path.join(home, 'personas', 'tester', 'topics'))
+    assert.equal(topics.filter((name) => name.startsWith('移出-')).length, 1, '被移出的要落成主题')
+
+    const metrics = JSON.parse((await waitForFile(path.join(home, 'personas', 'tester', 'review', 'metrics.jsonl'))).trim().split('\n').pop())
+    assert.notEqual(metrics.status, 'rejected', '满了不该再整条拒绝')
+  })
+})
+
+test("addOverflow:'reject' still refuses and names the stalest entries", async () => {
+  await withTempHome(async (home) => {
+    const dir = path.join(home, 'personas', 'tester', 'memory')
+    await mkdir(dir, { recursive: true })
+    await writeFile(path.join(dir, 'memory.md'), `<!-- dsh-persona-kit v1 target=memory -->\n${'规则'.repeat(400)}\n`, 'utf8')
+
+    const host = fakeHost([{ text: JSON.stringify({ ops: [{ target: 'memory', action: 'add', content: '一条新规则' }] }), finishKind: 'stop' }])
+    apply(host.ctx, { personaId: 'tester', routeThreshold: 0.01, addOverflow: 'reject' })
+    await feedTurn(host)
+    await emit(host.listeners, 'agent/turn-stopping', { agent: { id: 'session-1' }, turn: 9 })
+    await tick()
+
+    const log = await readFile(path.join(home, 'personas', 'tester', 'review', 'log.jsonl'), 'utf8')
+    assert.match(log, /"reason":"threshold"/, '显式 reject 时要记下"被阈值拒绝"')
+    assert.match(log, /最久没被处理的条目/, '回执要带候选，模型才知道合并谁')
     const metrics = JSON.parse((await waitForFile(path.join(home, 'personas', 'tester', 'review', 'metrics.jsonl'))).trim().split('\n').pop())
     assert.equal(metrics.status, 'rejected')
   })

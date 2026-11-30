@@ -216,8 +216,20 @@ test('a nearly full tier refuses new entries but still accepts rewrites and remo
   assert.equal(diverted.redirects[0].summary, '墨盒读不到就换一支')
   assert.equal(diverted.redirects[0].slugHint, 'printer')
 
-  // 默认（reject）：满了就拒绝，并把候选条目原文交回去，否则模型无法合并
+  // 默认（0.40 起 evict）：满了就把最久没被处理的一条原文移出，新事实留下
+  const evictedRun = applyOperations(full, [{ action: 'add', content: '再来一条' }], limit, {
+    candidates: [{ text: full[0], age: 132 }],
+  })
+  assert.equal(evictedRun.ok, true, evictedRun.error)
+  assert.equal(evictedRun.entries.length, 1, '移出一条、加入一条')
+  assert.equal(evictedRun.entries[0], '再来一条')
+  assert.equal(evictedRun.evicted.length, 1)
+  assert.equal(evictedRun.evicted[0].text, full[0], '被移出的原文要交回调用方')
+  assert.equal(evictedRun.evicted[0].age, 132)
+
+  // 显式配置成 reject 时仍旧拒绝，并把候选原文交回去
   const refused = applyOperations(full, [{ action: 'add', content: '再来一条' }], limit, {
+    addOverflow: 'reject',
     candidates: [{ text: '打印机墨盒读不到时换一支即可', age: 132 }],
   })
   assert.equal(refused.ok, false)

@@ -769,7 +769,7 @@ test('memory can be read and written through the panel api', async () => {
 
     const read = await callApi(call, { url: '/dsh-persona-kit/api/memory?id=角色一&target=memory', headers })
     assert.deepEqual(read.body.entries, ['第一条', '第二条'])
-    assert.equal(read.body.usage.limit, 2200)
+    assert.equal(read.body.usage.limit, 5000)
 
     const file = path.join(home, 'personas', '角色一', 'memory', 'memory.md')
     const text = await readFile(file, 'utf8')
@@ -788,7 +788,7 @@ test('panel api refuses an over-limit memory write', async () => {
       method: 'POST',
       url: '/dsh-persona-kit/api/memory',
       headers,
-      body: { id: '角色一', target: 'user', content: 'x'.repeat(2000) },
+      body: { id: '角色一', target: 'user', content: 'x'.repeat(2600) },
     })
     assert.equal(result.status, 400)
     assert.match(result.body.error, /超出上限/)
@@ -824,7 +824,7 @@ test('each persona can carry its own memory limit', async () => {
     await callApi(call, { method: 'POST', url: '/dsh-persona-kit/api/create', headers, body: { name: '角色一' } })
 
     const before = await callApi(call, { url: '/dsh-persona-kit/api/memory?id=角色一&target=user', headers })
-    assert.equal(before.body.usage.limit, 1375)
+    assert.equal(before.body.usage.limit, 2000)
 
     const changed = await callApi(call, {
       method: 'POST',
