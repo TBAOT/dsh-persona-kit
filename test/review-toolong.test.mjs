@@ -81,6 +81,6 @@ test('an over-long resident add is redirected to the topic library instead of be
     assert.ok(body.includes('这条判据很长'), '原文要完整保留在主题里')
 
     const log = await readFile(path.join(home, 'personas', 'tester', 'review', 'log.jsonl'), 'utf8')
-    assert.match(log, /"tooLongRedirected"/, '要记下这次改道')
+    assert.match(log, /"redirectedToTopic"/, '要记下这次改道')
   })
 })

@@ -405,7 +405,7 @@ test('an over-limit edit is redirected to a topic and recorded, not silently dro
     await tick()
 
     const log = await readFile(path.join(home, 'personas', 'tester', 'review', 'log.jsonl'), 'utf8')
-    assert.match(log, /"tooLongRedirected"/, '要记下这次改道')
+    assert.match(log, /"redirectedToTopic"/, '要记下这次改道')
     assert.match(log, /"target":"topic"/, '内容应当落到主题库')
   })
 })

@@ -105,8 +105,9 @@ test('the policy wins over roster limits and can tighten the entry cap', async (
       { target: 'memory', operations: [{ action: 'add', content: '超过上限'.repeat(6) }] },
       { agent },
     )
-    assert.equal(tooLong.ok, false)
-    assert.match(tooLong.text, /20 字上限/)
+    // 0.45 起：超单条上限不再整条拒收，而是原文转存主题（事实不丢）。
+    assert.equal(tooLong.ok, true, tooLong.text)
+    assert.match(tooLong.text, /已转存主题/)
   })
 })
 
