@@ -10,6 +10,7 @@ test('a version note is redirected to the topic library instead of entering the 
   assert.deepEqual(result.entries, [], '版本号不该进常驻')
   assert.equal(result.redirects.length, 1)
   assert.equal(result.redirects[0].reason, 'version-note')
+  assert.equal(result.redirects[0].slugHint, '版本记录', '版本号类内容统一收进一篇，避免 autoSlug 切出垃圾 slug')
   assert.match(result.redirects[0].content, /0\.42\.0/, '原文要完整交给调用方写主题')
 })
 
