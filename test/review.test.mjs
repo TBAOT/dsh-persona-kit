@@ -4,7 +4,7 @@ import { mkdir, mkdtemp, readdir, readFile, rm, stat, writeFile } from 'node:fs/
 import os from 'node:os'
 import path from 'node:path'
 import test from 'node:test'
-import { apply, LOG_ROTATE_BYTES, needsRotation } from '../lib/review.js'
+import { apply, LOG_ROTATE_BYTES, needsRotation, REVIEW_SYSTEM_PROMPT } from '../lib/review.js'
 
 function fakeHost(responseText) {
   const listeners = new Map()
@@ -712,6 +712,14 @@ async function runOneTurn(host, { sessionId = 'session-extract', turn = 3, text:
   for (let i = 0; i < 80 && host.calls.length === before; i += 1) await tick()
   await new Promise((resolve) => setTimeout(resolve, 300))
 }
+
+test('the judge prompt keeps the "what not to store" rules executable', () => {
+  // 提示词文案本身也是行为契约：这三条塌了，"严落库"就退化成口号。
+  assert.match(REVIEW_SYSTEM_PROMPT, /CHANGELOG 与 docs 里都查得到/, '第三问要有可执行版本')
+  assert.match(REVIEW_SYSTEM_PROMPT, /一律不进常驻/, '要明确说出禁止项')
+  assert.match(REVIEW_SYSTEM_PROMPT, /版本号与功能清单/, '要给出反例列表')
+  assert.match(REVIEW_SYSTEM_PROMPT, /from=<facts 的序号>/, 'op 必须指回 fact')
+})
 
 test('the review prompt carries an observation date, the topic index and what this session already wrote', async () => {
   await withTempHome(async (home) => {
