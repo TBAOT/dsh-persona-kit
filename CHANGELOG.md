@@ -1,5 +1,17 @@
 # 变更日志
 
+## 0.59.2
+
+自查发现 0.59 的一处**通道不一致**，修掉。
+
+- 0.59 只在**复盘轮**里能标 `importance`；`memory` **工具**的 schema 里没有这个字段，
+  于是工具写入时 importance/why/apply 被静默丢弃（`buildOperations` 只搬运 action/content/old_text/supersedes）。
+- 现在两条通道一致：schema 增加 `importance` / `why` / `apply`，工具路径照原样透传给 `applyOperations`。
+- 测试 302 项（新增 2 条：工具写入的 importance 落进 meta；schema 里确实暴露了这三个字段——
+  否则模型根本传不进来）。
+
+> 这条也是"抄了要验证"的例子：字段抄进来了，但只在一半的入口生效，等于没抄全。
+
 ## 0.59.1
 
 按"先检查自己写的代码"过了一遍 0.59，找到一个**会记错条目**的真 bug，并用测试锁住。
