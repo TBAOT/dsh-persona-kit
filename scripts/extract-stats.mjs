@@ -42,6 +42,16 @@ if (!stats.factRounds) {
     `  每轮落库条数分布：${stats.opsDistribution.map(([count, rounds]) => `${count} 条×${rounds} 轮`).join('、')}`,
   )
   if (stats.cappedRounds) console.log(`  顶到每轮上限的轮次：${stats.cappedRounds}（这些轮次的"没落库"是被截断，不是判断）`)
+  if (stats.droppedOps) {
+    const share = Math.round((stats.droppedJudgement / stats.droppedOps) * 100)
+    console.log(`  被截掉的尾巴：${stats.droppedOps} 条，其中像判据的 ${stats.droppedJudgement} 条（${share}%）`)
+    for (const sample of stats.droppedSamples) console.log(`    · ${sample}`)
+    console.log(
+      share >= 50
+        ? '    → 判据占多数：值得把每轮上限提上去（或让模型优先写判据）'
+        : '    → 多为细节：保持上限，逼它把细节写进主题',
+    )
+  }
   console.log(`  抽到但没落库：${stats.factOnlyRounds} 轮｜op 指不回 fact（orphanOps）：${stats.orphanOps}`)
   console.log(
     `  常驻写入里的「过程记录」占比（启发式）：${pct(stats.processLike, stats.residentWrites)}（${stats.processLike}/${stats.residentWrites}）`,

@@ -810,7 +810,11 @@ test('a round that offers more ops than the cap is recorded as capped, not as "j
     await runOneTurn(host)
 
     const log = await readFile(path.join(home, 'personas', 'tester', 'review', 'log.jsonl'), 'utf8')
-    assert.match(log, /"cappedOps":\{"offered":7,"kept":5\}/, '要记下"给了 7 条、只留 5 条"')
+    assert.match(
+      log,
+      /"cappedOps":\{"offered":7,"kept":5,"dropped":\[/,
+      '要记下：给了几条、留了几条、被截掉的尾巴预览',
+    )
 
     const saved = (await readFile(path.join(home, 'personas', 'tester', 'memory', 'memory.md'), 'utf8'))
       .split('\n')
