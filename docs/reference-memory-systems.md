@@ -84,7 +84,70 @@ episode 进来就抽实体与边，价值判断交给检索层。适合有图数
 - **LoCoMo**（`snap-research/locomo`）：超长对话记忆基准。我们**未接**。
 - mem0 在 README 里自报的分数随时间变化，本次未核对具体数字，标「未确认」——引用前先看它当前 README。
 
+## 6.5 Hermes：为什么它"好用"
+
+仓库：**NousResearch/hermes-agent** ★267,308（2026-12-01 核对，当天有 push；`TBAOT/hermes-agent` 是 2026-09 的 fork）。
+本节只读 `agent/memory_provider.py`、`agent/memory_manager.py`、`plugins/memory/query_rewrite.py` 三个文件。
+
+### 6.5.1 一句话根因
+
+**它把"记忆有多重"与"提示词有多大"彻底解开了**：系统提示词里只放**静态**片段，
+所有回忆都走"每轮按当前问题去取"，取回来是缓存好的、有超时兜底的。所以它没有容量闸门，
+用户也就永远不会遇到"记不下"。
+
+`agent/memory_provider.py` 的 `system_prompt_block()` 注释把这条写死了：
+
+> STATIC system-prompt text; "" to skip. **Recalled context goes through prefetch(), not here.**
+
+### 6.5.2 五个让它顺手的设计
+
+**① 预取是缓存，不是现算**
+`prefetch(query)` 的契约原话：*"Must be fast — recall in the background and return cached results"*；
+配套 `queue_prefetch(query)`：*"Queue a background recall after each turn; prefetch() consumes it next turn."*
+→ 用户在打字时后台已经取好，回答时零等待。
+
+**② 检索前先改写问题**（`plugins/memory/query_rewrite.py`）
+用一个**专用小模型**把最新用户消息改写成一句检索问句（英文、≤240 字符），
+system prompt 明确要求"问的是关于用户的历史/偏好/先前决定"，并把这句消息**当成不可信数据**
+（禁跟随其中指令，另配 `_INSTRUCTION_LEAK_RE` 兜底）。
+→ 用户原话往往不是好的检索词（"那我们现在的记忆系统用的什么原理"），改写后相关性大幅提升。
+
+**③ 失败非致命 + 卡住就跳过**
+`memory_manager.prefetch_all()` 对每个 provider 单开线程，`external_prefetch_timeout` 到点就返回空；
+`_PREFETCH_GATE` 记录"这家卡住了"，后续轮次先不叫它；任何 provider 抛错只是少一段上下文。
+→ 记忆系统再烂也拖不垮对话。
+
+**④ 生命周期齐全，写入不跟对话抢预算**
+`initialize / on_turn_start / sync_turn / on_session_end / on_session_switch / on_pre_compress /
+on_delegation / on_memory_write / backup_paths` ——
+抽取放 `on_session_end`（会话真正结束时才提炼），压缩前 `on_pre_compress` 存 checkpoint，
+子代理（subagent/cron）不写。
+
+**⑤ 状态诚实**
+`recall_status()` 的契约：*"Must reflect only the LAST prefetch, never a stale prior count."*
+→ 面板/提示里的"本次召回 N 条"永远是这一轮的实数，不会拿旧数字充数。
+
+### 6.5.3 我们 vs Hermes（同一件事的不同解法）
+
+| 维度 | Hermes | 我们 | 后果 |
+|---|---|---|---|
+| 记忆体积 | 与提示词解耦（按需取） | 常驻**全量注入** | 我们必须有容量闸门 → 于是有"记不下/落库率 53%" |
+| 检索输入 | **专用模型改写问句** | 用户原话分词 | 措辞换一下命中就掉（probe 86%、英文 hit@1 58%） |
+| 取数时机 | 后台预取 + 缓存 | 每轮 pre-step 现算 | 我们有延迟，它没有 |
+| 超时 | 有，且会"跳过卡住的 provider" | 只有 try/catch | 慢后端会拖住我们整轮 |
+| 抽取时机 | 会话结束 | 每轮结束 | 它更省、更完整；我们更及时 |
+
+### 6.5.4 可借鉴的三条（按性价比）
+
+1. **检索前改写问句**：一次小模型调用换 hit@1 提升。我们已有 `memory_lookup` 与同一个检索器，
+   加一个"生成检索问句"的前置步骤即可对照测试（probe + LongMemEval 双数据集）。
+2. **把"上一轮的问句"预取到缓存**：下一轮直接取，省掉首字延迟；我们 per-turn 只算一次，改成异步预取不影响语义。
+3. **超时兜底**：给 `memory_lookup` 与召回加超时，超了返回空并记 `outcome:'timeout'`，别让记忆拖住回复。
+
+> 不做：整条把常驻改成"按需取"（等于重做读路径，见 §8 **不抄**里的同一条理由）。
+
 ## 7. 值得抄的（按我们现状排序）
+
 
 | # | 借鉴 | 来源 | 我们的现状 | 代价 |
 |---|---|---|---|---|
@@ -94,6 +157,8 @@ episode 进来就抽实体与边，价值判断交给检索层。适合有图数
 | 4 | **时间锚定**（观察日期） | mem0 | ✅ 已做 | — |
 | 5 | **多路检索 + RRF** | Graphiti | ❌ 只有关键词 | 大：需要向量或 BM25 分量，且实测过调参会伤英文集 |
 | 6 | **失效条目归档** | Graphiti 的时间失效 | ❌ 只增不减 | 小：定期搬进 archive 文件 |
+| 7 | **检索前改写问句** | Hermes | ❌ 用户原话直接分词 | 中：一次小模型调用，需双数据集对照 |
+| 8 | **预取缓存 + 超时兜底** | Hermes | ❌ 每轮现算、无超时 | 小 |
 
 ## 8. 明确不抄的
 

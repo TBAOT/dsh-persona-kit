@@ -1,5 +1,19 @@
 # 变更日志
 
+## 0.50.3
+
+文档：`reference-memory-systems.md` 增加 **§6.5 Hermes：为什么它"好用"**。
+
+- 仓库：`NousResearch/hermes-agent` ★267,308（`TBAOT/hermes-agent` 是 2026-09 的 fork，★0；
+  引用时要指上游，别指 fork）。
+- 只读三个文件：`agent/memory_provider.py`、`agent/memory_manager.py`、`plugins/memory/query_rewrite.py`。
+- 结论（都带原文引用）：记忆体积与提示词体积**解耦**（`system_prompt_block` 只放静态片段，
+  "Recalled context goes through prefetch(), not here"）；**预取是缓存**（"Must be fast … return cached results"）；
+  **检索前用专用小模型改写问句**（≤240 字符、把用户消息当不可信数据）；
+  **超时 + 卡住就跳过**（`external_prefetch_timeout`、`_PREFETCH_GATE`）；
+  **状态诚实**（`recall_status` 只报最近一次）。
+- "值得抄的"表补两行：检索前改写问句、预取缓存 + 超时兜底。
+
 ## 0.50.2
 
 文档：新增 [reference-memory-systems.md](docs/reference-memory-systems.md)，把"别人怎么解决同样的问题"沉淀下来。
