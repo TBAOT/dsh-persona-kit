@@ -39,6 +39,7 @@
     memory/user.md          用户画像（谁、偏好、忌讳）
     memory/memory.md        角色笔记（结论、约定、判据）
     memory/meta.json        每条的状态：active / superseded / removed、TTL、失效链
+    memory/archive/removed.jsonl  更早的失效条目（只追加；meta 里只留最近 60 条）
     memory/index/manifest.json   主题索引（派生文件，可重建）
     topics/<slug>.md        正文与细节：过程、命令、对照数据
     topics/archive/         已归档的主题（不删，只是不再注入）
@@ -53,7 +54,7 @@
 
 1. `## 用户画像 / USER PROFILE [xx% — n/n 字符]`（order 0.61）——`user.md` 全部条目；
 2. `## 长期记忆 / MEMORY [...]`（order 0.62）——`memory.md` 全部条目；
-3. `## 主题库 / TOPICS`（order 0.63）——每篇主题一行「slug｜摘要」，不是正文。
+3. `## 主题库 / TOPICS`（order 0.63）——每篇主题一行「slug｜摘要」，不是正文。**存档型主题（`移出-*`、`resident-archive`）不列**：它们是搬出常驻的原文仓库，与来源条目天然重叠，列出来只会挤掉可检索的主题（`isArchiveTopic()` 同时管住索引与 `pnpm audit` 的近似重复检查）。
 
 为什么冻结：提示词前缀稳定才能命中文档级缓存，而且同一会话里记忆不会"自己变"，避免前后矛盾。
 代价：常驻正文块仍是冻结的；**但本会话新写入的条目会被补进每轮的召回块**（`freshBlockFor`，最多 6 条 / 400 字符），
@@ -94,6 +95,9 @@ operations: [{ action: add | patch | remove, content, old_text, supersedes? }]
 - `target=topic`：写正文，需要 `topic`（slug）+ `summary`（≤30 字）+ 可选 `keywords`（检索别名）。
 
 写时会做三件事：与同档条目比对（相似度 ≥0.8 视为改写，替换旧条并在回执里显示"已合并覆盖旧条目"）、与另一档比对（跨档近重复给提示）、写完后对齐 `meta.json`。
+
+失效条目是历史而不是货架：`meta.json` 只留最近 60 条（`HISTORY_KEEP`），更早的整条追加进 `memory/archive/removed.jsonl`。
+起因是 276 条墓碑占了该文件 72% 的内容，每次写入都要全量重写一遍。归档只追加、不删原文；面板「已失效」只列 meta 里那部分，页脚写明归档路径。
 
 ### 4.2 每轮自动复盘（`persona-review`）
 
@@ -245,7 +249,7 @@ pnpm skills                     # 打印注入提示词的索引原文，逐字�
 | `userLimit` / `memoryLimit` | 2000 / 5000 | 两档字符上限（每个角色也可在面板单独设）。0.40 起上调：原值约 14 + 22 条，几天就顶到 97% |
 | `inject` | `true` | 关掉则只保留工具，不注入提示词 |
 | `topics` | `true` | 关掉主题库 |
-| `topicsIndexLimit` | 1200 | 主题索引的字符预算。列不完时末尾会写明「另有 N 个主题未列出」以及去哪找 |
+| `topicsIndexLimit` | 6000 | 主题索引的字符预算。0.52 起按"全量"给：1200 只列得下 21/86 篇，剩下的等于看不见；86 篇渲染约 4300 字符。列不完时末尾写明「另有 N 个主题未列出」以及去哪找 |
 | `topicTtlDays` | 90 | 主题多久不更新就不再注入（0 = 永不过期） |
 | `recallTopN` / `recallBudget` | 3 / 400 | 每轮召回几篇、块多大 |
 | `lookup` / `lookupChars` / `lookupLimit` | `true` / 1200 / 5 | `memory_lookup` 工具的开关、单次输出上限、最多几篇主题 |
