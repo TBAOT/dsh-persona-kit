@@ -20,8 +20,12 @@ import zlib from 'node:zlib'
 
 const arg = (name) => process.argv.find((item) => item.startsWith(`--${name}=`))?.split('=')[1]
 const dryRun = process.argv.includes('--dry-run')
-const sessionId = String(arg('session') ?? '').trim()
-const targetPath = String(arg('to') ?? '').trim()
+// 也支持从 JSON 读参数：批处理文件里不能出现非 ASCII 路径（cmd 用 OEM 代码页解析，
+// 中文会被拆成垃圾命令），所以 .cmd 只传 --request=<纯英文路径>。
+const requestFile = String(arg('request') ?? '').trim()
+const request = requestFile ? JSON.parse(readFileSync(path.resolve(requestFile), 'utf8')) : {}
+const sessionId = String(arg('session') ?? request.session ?? '').trim()
+const targetPath = String(arg('to') ?? request.to ?? '').trim()
 const home = process.env.DSH_HOME || path.join(os.homedir(), '.dsh')
 const sessionsRoot = path.join(home, 'sessions')
 const workspaceFile = path.join(home, 'storages', 'workspace.json')
