@@ -94,6 +94,33 @@ test('writes entries to the persona directory and reports usage', async () => {
   })
 })
 
+test('a topic write goes through operations[0].content like every other target', async () => {
+  await withTempHome(async (home) => {
+    const host = fakeHost()
+    apply(host.ctx, { personaId: 'tester' })
+    const tool = host.tools.get('memory')
+    const agent = { id: 'session-topic' }
+    fireCreated(host, agent)
+    await tick()
+
+    // 声明里 topic 没有顶层 content（additionalProperties:false），只有 operations[].content。
+    // 这条路径以前只读 args.content，于是 topic 永远写不进去、只回"需要 content"。
+    const result = await tool.execute(
+      {
+        target: 'topic',
+        topic: 'printer-fix',
+        summary: '换墨盒后的报错处理',
+        operations: [{ action: 'add', content: '结论：先换墨盒再复位计数器。' }],
+      },
+      { agent },
+    )
+    assert.equal(result.ok, true, result.text)
+    assert.match(result.text, /printer-fix/)
+    const text = await readFile(path.join(home, 'personas', 'tester', 'topics', 'printer-fix.md'), 'utf8')
+    assert.match(text, /先换墨盒/)
+  })
+})
+
 test('prompt section is empty before the snapshot loads, then renders the block', async () => {
   await withTempHome(async () => {
     const host = fakeHost()
