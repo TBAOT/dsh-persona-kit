@@ -5,12 +5,17 @@ import test from 'node:test'
 
 const root = path.resolve(import.meta.dirname, '..')
 
-/** 收集 README 与 docs/ 下所有相对 .md 链接，确认目标真的存在。 */
+/** 收集 README 与 docs/（含子目录）下所有相对 .md 链接，确认目标真的存在。 */
 function brokenLinks() {
   const files = [path.join(root, 'README.md'), path.join(root, 'README.en.md')]
-  for (const name of readdirSync(path.join(root, 'docs'))) {
-    if (name.endsWith('.md')) files.push(path.join(root, 'docs', name))
+  const walk = (dir) => {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name)
+      if (entry.isDirectory()) walk(full)
+      else if (entry.name.endsWith('.md')) files.push(full)
+    }
   }
+  walk(path.join(root, 'docs'))
   const broken = []
   for (const file of files) {
     if (!existsSync(file)) continue

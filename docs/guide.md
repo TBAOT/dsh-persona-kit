@@ -4,17 +4,17 @@
 
 ## 0. 文档地图
 
+完整索引见 [README.md](README.md)。最常用的几份：
+
 | 想知道 | 看这份 |
 |---|---|
 | **一条内容怎么被记住**（抽取→落库→校验→改道→容量，含 log 字段与不变式） | [design-writes.md](design-writes.md) |
-| **别人怎么解决同样的问题**（mem0/Letta/Graphiti/LangMem 的抽取、去重、检索、遗忘、评测，附我们现状对照） | [reference-memory-systems.md](reference-memory-systems.md) |
+| **别人怎么解决同样的问题**（mem0/Letta/Graphiti/LangMem/Hermes/DSH 生态三家，附我们现状对照） | [reference-memory-systems.md](reference-memory-systems.md) |
 | 原理、配置项、容量规则、日常操作、已知限制 | 本文（下面 §1 起） |
 | 检索质量怎么量（probe 14 题 / LongMemEval 60 题 / 参数扫描） | [benchmark.md](benchmark.md) |
-| 为什么单条 120 字、常驻怎么分配 | [plan-resident-index.md](plan-resident-index.md) |
-| 只读档与上限的来龙去脉 | [plan-memory-policy.md](plan-memory-policy.md) |
 | DSH 升级后哪些接口变了 | [compatibility.md](compatibility.md) |
 | 当前状态与最近一次体检 | [status.md](status.md) |
-| 一次真实记忆整理（改了什么、为什么） | [memory-cleanup-2026-11-30.md](memory-cleanup-2026-11-30.md) |
+| 历史方案（120 字上限、只读档、一次整理记录） | [history/](history/) |
 
 ## 1. 它是什么
 

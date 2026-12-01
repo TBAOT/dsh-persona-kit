@@ -1,5 +1,27 @@
 # 变更日志
 
+## 0.51.0
+
+两件：**判据必须带理由**（借鉴 auto-memory 的 `feedback` 结构）+ **docs 目录整理**。
+
+### 判据带理由
+
+- 复盘提示新增硬要求：写 user/memory 的 `add`/`patch` 必须再给 `why`（为什么成立）与
+  `apply`（什么情形下按它做），各 ≤40 字。
+- 它们**存进 `meta.json`，不占正文的 120 字配额**：条目仍是"一条判据"，理由单独可查。
+- `applyOperations()` 把 `why/apply` 归到条目 hash 上报给调用方；`refreshMeta()` 写进 meta，
+  且**旧的 why/apply 不会被后续刷新抹掉**（有测试锁住）。
+- 面板逐条视图里，有理由的条目多显示一行：`为什么：…　何时用：…`（10px、次要色）。
+- 测试 273 项（新增 3 条：op→meta 通路、二次刷新不丢理由、提示词里确有这两项）。
+
+### docs 整理
+
+- 新增 [docs/README.md](docs/README.md)：**现役**（guide / design-writes / reference-memory-systems /
+  benchmark / compatibility / status）与**历史**（plan-*、一次整理记录）分开列，并写明"历史不要照着做"。
+- `plan-resident-index.md`、`plan-memory-policy.md`、`memory-cleanup-2026-11-30.md` → `docs/history/`。
+- `guide.md` 的 §0 文档地图与 README 的「深入了解」同步更新。
+- 死链测试改成**递归扫 docs/ 子目录**——以前只扫第一层，移动文件后它不会报错。
+
 ## 0.50.4
 
 文档：新增 **§6.6 DSH 生态里的同类插件**——我们不是唯一在做这件事。
