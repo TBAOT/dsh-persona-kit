@@ -38,6 +38,9 @@ export function readFlags(args) {
 function main() {
   const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
   const { bump, title, notesFile, dryRun, noPush } = readFlags(process.argv.slice(2))
+  // 说明文件路径要尽早算出来：push 失败时要在错误提示里复述恢复命令，
+  // 那时 notes 还没声明（TDZ），会把真正的失败原因盖掉。
+  const notesPath = typeof notesFile === 'string' ? path.resolve(notesFile) : ''
   if (typeof title !== 'string') {
     console.error('缺少 --title：Release 横幅要用一句话说明这一版是什么。')
     process.exit(1)
@@ -72,7 +75,7 @@ function main() {
       } catch {
         console.error(`\n本地已完成：commit 与 tag v${version} 都在。推送没成功，恢复命令：`)
         console.error(`  git -c http.proxy= push origin HEAD && git -c http.proxy= push origin v${version} --force`)
-        console.error(`  gh release create v${version} --repo TBAOT/dsh-persona-kit --title "${title}" --notes-file "${notes ?? 'notes.md'}" <tgz>`)
+        console.error(`  gh release create v${version} --repo TBAOT/dsh-persona-kit --title "${title}" --notes-file "${notesPath || 'notes.md'}" <tgz>`)
         process.exit(1)
       }
     }
@@ -134,7 +137,7 @@ function main() {
     process.exit(1)
   }
 
-  let notes = typeof notesFile === 'string' ? path.resolve(notesFile) : path.join(os.tmpdir(), `dsh-persona-notes-${version}.md`)
+  let notes = notesPath || path.join(os.tmpdir(), `dsh-persona-notes-${version}.md`)
   if (typeof notesFile !== 'string' && !dryRun) {
     writeFileSync(notes, `# ${title}\n\n（用 --notes-file 指定这一版的说明；这是占位内容。）\n`, 'utf8')
     console.log(`  没有 --notes-file，用占位说明：${notes}`)
