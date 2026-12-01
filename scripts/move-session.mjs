@@ -65,7 +65,7 @@ function findSessionDir() {
 }
 
 /** 多帧 zstd：逐帧解压 → 改第一行 → 逐帧压缩（保持帧结构）。 */
-function rewriteHeaderCwd(buffer, nextCwd) {
+export function rewriteHeaderCwd(buffer, nextCwd) {
   const frames = []
   let offset = 0
   while (offset < buffer.length) {
