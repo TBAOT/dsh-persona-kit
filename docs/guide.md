@@ -7,6 +7,7 @@
 | 想知道 | 看这份 |
 |---|---|
 | **一条内容怎么被记住**（抽取→落库→校验→改道→容量，含 log 字段与不变式） | [design-writes.md](design-writes.md) |
+| **别人怎么解决同样的问题**（mem0/Letta/Graphiti/LangMem 的抽取、去重、检索、遗忘、评测，附我们现状对照） | [reference-memory-systems.md](reference-memory-systems.md) |
 | 原理、配置项、容量规则、日常操作、已知限制 | 本文（下面 §1 起） |
 | 检索质量怎么量（probe 14 题 / LongMemEval 60 题 / 参数扫描） | [benchmark.md](benchmark.md) |
 | 为什么单条 120 字、常驻怎么分配 | [plan-resident-index.md](plan-resident-index.md) |
