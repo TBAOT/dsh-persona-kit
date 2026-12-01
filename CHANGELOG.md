@@ -1,5 +1,27 @@
 # 变更日志
 
+## 0.50.4
+
+文档：新增 **§6.6 DSH 生态里的同类插件**——我们不是唯一在做这件事。
+
+读完三家（都是 MIT，都活跃，star 都高于我们）：
+
+| 项目 | ★ | 存储 | 注入 | 整理 |
+|---|---|---|---|---|
+| `dsh-meow-memory` | 413 | SQLite 七层 | 静态手册进 system prompt，动态快照进首条用户消息 | 按窗口（idle ≥3h）三轮 |
+| `mneme` | 265 | 本机文件 + 可选 MCP | 同生态惯例 | 「做梦」式跨会话整理 |
+| `dsh-auto-memory` | 140 | 一条记忆一个 .md + 索引 | **只把索引进 system prompt**（node 0 受 compaction 保护） | 会话结束时整理 |
+
+**新增三条可借鉴**（已进「值得抄的」清单第 9–11 行）：
+
+- `feedback` 类型**强制写 `Why:` / `How to apply:`** —— 把"判据 + 理由"变成结构，而不是靠模型自觉；
+- **importance / title bonus 计入打分** —— 我们只有 head/body 覆盖，这条能缓解"长主题占优"且不需要向量；
+- **按窗口整理 + 稳定条目 N 天不重审** —— 我们的整理轮是"≥90% 触发"，容易在临界点反复整理。
+
+顺带记录一个双方独立得出的同一结论（auto-memory 的 `injection-design.md`）：
+`section` 通道变化时**追加整条 system message**（不炸缓存但历史单调增长，node 0 受 compaction 保护）；
+`context` 通道**会被 compaction 压掉**，需要压缩后重注入——这正是我们 `stripStaleRecall` 存在的原因。
+
 ## 0.50.3
 
 文档：`reference-memory-systems.md` 增加 **§6.5 Hermes：为什么它"好用"**。

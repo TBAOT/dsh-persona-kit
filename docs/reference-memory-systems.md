@@ -146,6 +146,66 @@ on_delegation / on_memory_write / backup_paths` ——
 
 > 不做：整条把常驻改成"按需取"（等于重做读路径，见 §8 **不抄**里的同一条理由）。
 
+## 6.6 DSH 生态里的同类插件（同题不同解）
+
+我们不是唯一在做这件事的。以下三个是**同一宿主（DSH）上的活跃项目**，star 都高于我们，
+引用前请复核 star 与 push（2026-12-01 核对）。
+
+| 项目 | ★ | 最后 push | 存储 | 注入 | 整理（consolidation） |
+|---|---|---|---|---|---|
+| `Phant0Meow/dsh-meow-memory` | 413 | 2026-11-29 | SQLite，**七层**（soul/user/project/fact/lesson/topic/rules） | 静态手册进 system prompt；动态快照进**首条用户消息前缀** | **按窗口**（idle ≥3h）三轮：原子记忆 → topic → 项目摘要 |
+| `slow-stack/mneme`（`@modusensus/dsh-mneme`） | 265 | 2026-11-30 | 本机可读文件 +（可选）MCP 复用 | 同生态惯例 | 「做梦」式跨会话整理；有 3842 项测试徽章 |
+| `AskTheWay/dsh-auto-memory` | 140 | 2026-11-29 | **一条记忆一个 .md** + `MEMORY.md` 索引 | **只把索引进 system prompt**（node 0，受 compaction 保护） | 会话结束/下次注入时整理 |
+
+### 6.6.1 meow-memory 的可借鉴点（`docs/design-notes.md`）
+
+1. **静态手册 vs 动态内容分开**：常量文本进 system prompt（不破 KV 缓存），
+   随工作区变化的内容进**首条用户消息前缀**。
+2. **命中基于条目 `keywords` 而不是全文**：原话是 full-text matching is noisy。
+   评分公式（原文）：
+   `intersection × idf × coverage × Ebbinghaus decay × importance weight × title bonus`
+   —— **importance 与 title 在写入时就参与打分**，所以写的时候认真填有回报。
+3. **`rules` 防抖动**：`dream.rulesReviewDays=2`，稳定规则两天内不重审，避免"为了更新而更新"。
+4. **已见条目按会话记录**：同一会话里不重复注入同一批记忆。
+5. **压缩后重新注入**（对应我们 `stripStaleRecall` + 重注入）。
+6. 零运行时依赖。
+
+### 6.6.2 auto-memory 的可借鉴点（`docs/design.md` + `docs/injection-design.md`）
+
+1. **类型化记忆**：`user | feedback | project | reference`；
+   其中 `feedback` **必须写 `Why:` 与 `How to apply:` 两行**——把"判据 + 理由"变成结构，而不是靠模型自觉。
+2. **只有索引进提示词**，正文按需读（`MEMORY.md` 一行一条）。
+3. **两级作用域**：项目级（按 `session.cwd` 规范化 + SHA-256 短标签）+ 用户级（`_user`，所有会话）。
+4. **相对日期必须转绝对日期**（与我们 `Observation Date` 同解）。
+5. **对 DSH 两条注入通道的源码级结论**（与本项目独立得到同一结论，值得记）：
+   - `section`（system prompt）：变化时**追加整条 system message**，不炸缓存但历史单调增长；
+     且 **node 0 受 compaction 保护**，是"真免疫"通道。
+   - `context`（运行时上下文）：物化为 durable user 快照、变化零缓存损失，
+     但**会被 compaction 压掉**，需要"压缩→重注入"自补。
+   → 他们的选择：留在 `section` + **会话快照**（把"变化"本身消灭）。
+
+### 6.6.3 我们与他们的差别（不是优劣，是取舍）
+
+| 维度 | 他们（三家共性） | 我们 |
+|---|---|---|
+| 记忆组织 | 类型/层级固定（七层或四型） | **角色 × 两档 + 主题库**（角色之间完全隔离） |
+| 注入 | 只有索引进提示词 | 索引 + **常驻正文全量注入**（所以我们才有容量闸门） |
+| 写入判据 | 类型模板 + 结构化字段 | 三问 + 代码层硬拦（版本号/超长改道） |
+| 人机边界 | 少见 | **`policy.json` 只读档只拦 agent** |
+| 评测 | 多数无公开检索评测 | probe 14 题 + LongMemEval 60 题，三数同报 |
+
+### 6.6.4 三条现在就该借鉴的
+
+1. **`feedback` 的 `Why:` / `How to apply:` 结构**——比我们"加一句判据"更能保证理由不丢；
+   可直接加到复盘提示的输出格式里（成本：一行模板）。
+2. **importance / title bonus 计入打分**：我们的 `score()` 只有 head/body 覆盖，没有"写入时标注的重要性"。
+   这条能改善"长主题占优"的老问题，且不需要向量。
+3. **按窗口整理 + rules 防抖动**：我们的整理轮是"常驻 ≥90% 触发"，容易在临界点反复整理；
+   学他们"空闲收尾整理 + 稳定条目 N 天不重审"更省。
+
+> 引用时注意：`dsh-meow-memory` 与 `dsh-auto-memory` 都是 **MIT**；mneme 也是 MIT。
+> 借鉴思路可以，抄代码要保留版权声明。
+
 ## 7. 值得抄的（按我们现状排序）
 
 
@@ -159,6 +219,10 @@ on_delegation / on_memory_write / backup_paths` ——
 | 6 | **失效条目归档** | Graphiti 的时间失效 | ❌ 只增不减 | 小：定期搬进 archive 文件 |
 | 7 | **检索前改写问句** | Hermes | ❌ 用户原话直接分词 | 中：一次小模型调用，需双数据集对照 |
 | 8 | **预取缓存 + 超时兜底** | Hermes | ❌ 每轮现算、无超时 | 小 |
+| 9 | **`feedback` 强制写 `Why:` / `How to apply:`** | dsh-auto-memory | ❌ 判据不强制带理由 | 小：模板一行 |
+| 10 | **importance / title bonus 计入打分** | dsh-meow-memory | ❌ 只有 head/body 覆盖 | 中：要改评分，需双数据集对照 |
+| 11 | **按窗口整理 + 稳定条目 N 天不重审** | dsh-meow-memory | ❌ 常驻 ≥90% 触发，临界点反复整理 | 小 |
+| 12 | **已见条目按会话去重注入** | dsh-meow-memory | ✅ 近似（`本会话已写入`） | — |
 
 ## 8. 明确不抄的
 
@@ -172,5 +236,9 @@ on_delegation / on_memory_write / backup_paths` ——
 - Letta：https://github.com/letta-ai/letta-code/blob/main/src/agent/prompts/letta_local_memfs.md
 - Graphiti：https://github.com/getzep/graphiti/blob/main/graphiti_core/search/search_config.py
 - LangMem：https://github.com/langchain-ai/langmem/blob/main/src/langmem/knowledge/extraction.py
+- Hermes（上游，勿引 fork）：https://github.com/NousResearch/hermes-agent
+- dsh-meow-memory：https://github.com/Phant0Meow/dsh-meow-memory （`docs/design-notes.md`）
+- mneme：https://github.com/slow-stack/mneme （`docs/COMPARISON.md`）
+- dsh-auto-memory：https://github.com/AskTheWay/dsh-auto-memory （`docs/design.md`、`docs/injection-design.md`）
 - LongMemEval：https://github.com/xiaowu0162/LongMemEval
 - LoCoMo：https://github.com/snap-research/locomo
