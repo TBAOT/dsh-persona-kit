@@ -4,7 +4,7 @@ import os from 'node:os'
 import path from 'node:path'
 import test from 'node:test'
 import { mkdir } from 'node:fs/promises'
-import {
+import { isArchiveTopic,
   TOPIC_MAX_CHARS,
   archiveTopic,
   deriveSummary,
@@ -19,6 +19,7 @@ import {
   writeTopic,
   writeTopicManifest,
 } from '../lib/topics.js'
+import { DEFAULT_TOPICS_INDEX_LIMIT } from '../lib/memory.js'
 
 async function withTempHome(fn) {
   const home = await mkdtemp(path.join(os.tmpdir(), 'dsh-persona-kit-topics-'))
@@ -80,6 +81,21 @@ test('the prompt index lists slug, summary and path within budget', async () => 
     const tight = renderTopicIndex(topics, 40)
     assert.match(tight, /未列出|alpha|beta/)
   })
+})
+
+test('the default index budget shows the whole library, not just the newest 21', () => {
+  // 1200 字符的旧默认在 86 篇的库上只列出 21 篇：其余主题"存在但看不见"。
+  // 这条测试盯的是默认值本身，库长大到列不完时会在这里先红，而不是悄悄少列。
+  const topics = Array.from({ length: 86 }, (_, index) => ({
+    slug: `topic-${index}`,
+    summary: '一句话摘要正好三十个字符左右用来量预算到底够不够用',
+    updated: `2026-01-${String((index % 28) + 1).padStart(2, '0')}`,
+    path: `C:/tmp/persona/topics/topic-${index}.md`,
+  }))
+  const text = renderTopicIndex(topics, DEFAULT_TOPICS_INDEX_LIMIT)
+  const lines = text.split('\n').filter((line) => line.startsWith('- '))
+  assert.equal(lines.length, 86)
+  assert.equal(/另有/.test(text), false)
 })
 
 test('a topic written without a summary derives one from its first sentence', async () => {
@@ -212,4 +228,22 @@ test('the cached lister matches the sync one and notices edits', async () => {
     const one = after.find((topic) => topic.slug === 'one')
     assert.match(one.body, /缓存要跟着变/, '编辑后必须重新解析')
   })
+})
+
+test('archive topics stay out of the index and out of duplicate checks', async () => {
+  // 「移出-*」是搬出常驻的原文仓库：内容与来源条目天然重叠，进索引只会挤掉可检索的主题。
+  const evicted = {
+    slug: '移出-2026-12-01-abc123',
+    summary: '不要给 @deepseek-ai/* 加依赖',
+    body: '不要给 @deepseek-ai/* 加依赖；开关 bundle 用 set_bundle。',
+    updated: '2026-12-01',
+    path: 'C:/t/移出.md',
+  }
+  const real = { slug: 'deps-rule', summary: '依赖与 bundle 的开关纪律', body: '依赖纪律。', updated: '2026-12-01', path: 'C:/t/deps.md' }
+  assert.equal(isArchiveTopic(evicted), true)
+  assert.equal(isArchiveTopic(real), false)
+
+  const index = renderTopicIndex([evicted, real])
+  assert.match(index, /deps-rule/, '正常主题照常列出')
+  assert.equal(index.includes('移出-'), false, '存档主题不该出现在提示词索引里')
 })
