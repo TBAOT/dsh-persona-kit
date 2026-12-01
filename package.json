@@ -44,7 +44,8 @@
     "scripts/bench-by-type.mjs",
     "scripts/tune-scoring.mjs",
     "scripts/extract-stats.mjs",
-    "scripts/skills-index.mjs"
+    "scripts/skills-index.mjs",
+    "scripts/attribute-failures.mjs"
   ],
   "scripts": {
     "test": "node --test",
@@ -65,7 +66,8 @@
     "bench-types": "node scripts/bench-by-type.mjs",
     "tune": "node scripts/tune-scoring.mjs",
     "extract-stats": "node scripts/extract-stats.mjs",
-    "skills": "node scripts/skills-index.mjs"
+    "skills": "node scripts/skills-index.mjs",
+    "attribute-failures": "node scripts/attribute-failures.mjs"
   },
   "engines": {
     "dsh": ">=0.2.2-rc.1",
