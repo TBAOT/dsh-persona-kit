@@ -37,6 +37,11 @@ if (!stats.factRounds) {
   console.log(`抽取段（${stats.factRounds} 轮有 facts）`)
   console.log(`  抽到 facts：${stats.facts} 条（平均 ${(stats.facts / stats.factRounds).toFixed(1)}/轮）`)
   console.log(`  落库 ops：${stats.ops} 条（落库率 ${pct(stats.ops, stats.facts)}）`)
+  // 落库率的分母含"想写但被每轮上限截掉"的事实，所以要单独标出顶上限的轮次。
+  console.log(
+    `  每轮落库条数分布：${stats.opsDistribution.map(([count, rounds]) => `${count} 条×${rounds} 轮`).join('、')}`,
+  )
+  if (stats.cappedRounds) console.log(`  顶到每轮上限的轮次：${stats.cappedRounds}（这些轮次的"没落库"是被截断，不是判断）`)
   console.log(`  抽到但没落库：${stats.factOnlyRounds} 轮｜op 指不回 fact（orphanOps）：${stats.orphanOps}`)
   console.log(
     `  常驻写入里的「过程记录」占比（启发式）：${pct(stats.processLike, stats.residentWrites)}（${stats.processLike}/${stats.residentWrites}）`,

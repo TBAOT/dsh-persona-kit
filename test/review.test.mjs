@@ -793,3 +793,28 @@ test('when nothing is written the log records the facts it saw and why', async (
     assert.match(log, /"facts":\[/, '抽到的 facts 也要留档，方便看"抽到了却没落库"')
   })
 })
+
+test('a round that offers more ops than the cap is recorded as capped, not as "judged not worth writing"', async () => {
+  await withTempHome(async (home) => {
+    const facts = Array.from({ length: 7 }, (_, index) => ({ text: `事实${index}`, kind: 'lesson' }))
+    // 内容必须彼此不相似：相似度 ≥0.8 会被合并，那样就测不出上限了。
+    const fillers = '甲乙丙丁戊己庚'
+    const ops = facts.map((_, index) => ({
+      from: index,
+      target: 'memory',
+      action: 'add',
+      content: `第${index}条判据：${fillers[index]}类场景要这样做。`,
+    }))
+    const host = fakeHost([{ text: JSON.stringify({ facts, ops }), finishKind: 'stop' }])
+    apply(host.ctx, { personaId: 'tester' })
+    await runOneTurn(host)
+
+    const log = await readFile(path.join(home, 'personas', 'tester', 'review', 'log.jsonl'), 'utf8')
+    assert.match(log, /"cappedOps":\{"offered":7,"kept":5\}/, '要记下"给了 7 条、只留 5 条"')
+
+    const saved = (await readFile(path.join(home, 'personas', 'tester', 'memory', 'memory.md'), 'utf8'))
+      .split('\n')
+      .filter((line) => line.startsWith('第'))
+    assert.equal(saved.length, 5, '默认上限就是 5 条')
+  })
+})

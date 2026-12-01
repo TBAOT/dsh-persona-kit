@@ -72,3 +72,25 @@ test('the process heuristic flags version numbers and commands, not plain judgem
   assert.equal(looksLikeProcess('发布窗口：周四 18:00 之后不发版'), false)
   assert.equal(looksLikeProcess('常驻只收判据，不收过程记录'), false)
 })
+
+test('the landing rate carries the per-round distribution and cap truncation', async () => {
+  // 落库率 50% 看着像"丢了一半"，但分母里含"想写却被每轮上限截掉"的事实。
+  // 这里锁住两个新字段：每轮条数分布、顶上限的轮次数。
+  await withLog(
+    [
+      { at: '2026-12-01T10:00:00+08:00', facts: [{}, {}, {}, {}], ops: [{}, {}] },
+      { at: '2026-12-01T11:00:00+08:00', facts: [{}, {}, {}], ops: [{}, {}, {}] },
+      { at: '2026-12-01T12:00:00+08:00', facts: [{}, {}, {}, {}, {}, {}], ops: [{}, {}, {}, {}, {}], cappedOps: { offered: 7, kept: 5 } },
+    ],
+    async (home) => {
+      const stats = collectStats('甲', { home })
+      assert.deepEqual(stats.opsDistribution, [
+        [2, 1],
+        [3, 1],
+        [5, 1],
+      ])
+      assert.equal(stats.cappedRounds, 1, '顶上限的轮次要单独计数')
+      assert.equal(stats.maxOpsSeen, 5)
+    },
+  )
+})
