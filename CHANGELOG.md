@@ -1,5 +1,26 @@
 # 变更日志
 
+## 0.53.1
+
+修一个**我自己引入的**事故：`move-session` 把 `workspace.json` 的时间字段写成了数字。
+
+- **现象**：迁移成功后重开 DSH，`workspaceController` 服务起不来，gateway 报 unavailable。
+- **根因**：脚本里写了 `target.updatedAt = Date.now()` —— 数字时间戳（`1796100556622`），
+  而该字段在宿主的 schema 里是 **ISO 字符串**（`2026-11-17T09:56:55.781Z`）。
+  DSH 启动时校验整张 workspace 表，类型不符 → 整个服务 unavailable。
+- **教训**：写宿主数据文件时，类型错**不会当场报错**，而是等你下次启动时炸掉一个服务——
+  排查成本极高。
+- **修复**（三处）：
+  1. 字段改回 `new Date().toISOString()`；
+  2. 新增 `assertWorkspaceTable()`：**写盘前**校验 `createdAt` / `updatedAt` 为严格 ISO 形状、
+     `sessionIds` 为字符串数组，不合格直接抛错、不写文件；
+  3. 测试 4 条锁住这三种非法输入（数字时间戳、`2026/11/18` 这类非 ISO 写法、混入数字的 sessionIds）。
+- 数据侧：`dsh-persona-kit` 工作区的 `updatedAt` 已改回 ISO，四个工作区类型一致；原文件备份在
+  `~/.dsh/trash/2026-12-01-workspacejson-typefix-workspace.json`。
+- 测试 286 项。
+
+> 这条事故由 workbuddy 定位并先手修的数据，我补的脚本修复与防复发断言。
+
 ## 0.53.0
 
 新增 `scripts/move-session.mjs`：**把一个会话迁到别的工作区**（DSH 没有内置这项操作）。

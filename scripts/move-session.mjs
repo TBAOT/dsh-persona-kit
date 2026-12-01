@@ -170,15 +170,43 @@ async function main() {
   await rename(found.dir, destination)
   console.log(`目录已移动 → ${destination}`)
 
-  for (const [, value] of Object.entries(table)) {
+  for (const [id, value] of Object.entries(table)) {
     const list = Array.isArray(value.sessionIds) ? value.sessionIds : []
-    value.sessionIds = value === target ? [...new Set([...list, sessionId])] : list.filter((id) => id !== sessionId)
+    value.sessionIds = id === targetId ? [...new Set([...list, sessionId])] : list.filter((item) => item !== sessionId)
   }
-  target.updatedAt = Date.now()
+  // workspace.json 的 updatedAt 是 **ISO 字符串**（如 2026-11-17T09:56:55.781Z）。
+  // 曾写成 Date.now() 的数字时间戳 → DSH 启动时校验 workspace 表失败，
+  // workspaceController 整个服务起不来（gateway 报 unavailable），血亏一次。
+  target.updatedAt = new Date().toISOString()
   store.tables.workspaces[targetId] = target
+  assertWorkspaceTable(store.tables.workspaces)
   await writeFile(workspaceFile, `${JSON.stringify(store, null, 2)}\n`, 'utf8')
   console.log('workspace.json 已更新（旧工作区移除、目标工作区追加）')
   console.log('\n完成。重开 DSH 后确认：会话出现在目标工作区、角色仍是「验证角色」。')
+}
+
+const ISO_TIMESTAMP = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})$/
+
+/**
+ * 写盘前把"宿主字段的类型"检查一遍。
+ * 教训：类型写错不会当场报错，而是等 DSH 下次启动时整张表校验失败、
+ * workspaceController 服务起不来——排查成本极高。
+ *
+ * 只认严格 ISO 形状：`Date.parse('2026/11/18')` 在 V8 里是合法的，
+ * 用 Date.parse 当关卡会放过斜杠日期这种非 ISO 写法。
+ */
+export function assertWorkspaceTable(table) {
+  for (const [id, value] of Object.entries(table)) {
+    for (const field of ['createdAt', 'updatedAt']) {
+      if (value[field] === undefined) continue
+      if (typeof value[field] !== 'string' || !ISO_TIMESTAMP.test(value[field])) {
+        throw new Error(`workspace ${id} 的 ${field} 必须是 ISO 字符串，实际是 ${JSON.stringify(value[field])}`)
+      }
+    }
+    if (!Array.isArray(value.sessionIds) || value.sessionIds.some((item) => typeof item !== 'string')) {
+      throw new Error(`workspace ${id} 的 sessionIds 必须是字符串数组`)
+    }
+  }
 }
 
 const invokedDirectly = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href
