@@ -45,7 +45,11 @@
     "scripts/tune-scoring.mjs",
     "scripts/extract-stats.mjs",
     "scripts/skills-index.mjs",
-    "scripts/attribute-failures.mjs"
+    "scripts/attribute-failures.mjs",
+    "scripts/build-work-suite.mjs",
+    "scripts/score-work-suite.mjs",
+    "scripts/archive-topics.mjs",
+    "scripts/import-hermes.mjs"
   ],
   "scripts": {
     "test": "node --test",
@@ -67,7 +71,10 @@
     "tune": "node scripts/tune-scoring.mjs",
     "extract-stats": "node scripts/extract-stats.mjs",
     "skills": "node scripts/skills-index.mjs",
-    "attribute-failures": "node scripts/attribute-failures.mjs"
+    "attribute-failures": "node scripts/attribute-failures.mjs",
+    "work-suite": "node scripts/build-work-suite.mjs",
+    "score-work": "node scripts/score-work-suite.mjs",
+    "archive-topics": "node scripts/archive-topics.mjs"
   },
   "engines": {
     "dsh": ">=0.2.2-rc.1",
