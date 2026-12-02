@@ -20,6 +20,7 @@ import zlib from 'node:zlib'
 import { readEntriesSync } from '../lib/store.js'
 import { listTopicsSync } from '../lib/topics.js'
 import { tokens } from '../lib/recall.js'
+import { readIndexSync, resolvePersonaForCwd } from '../lib/roster.js'
 
 const arg = (name) => process.argv.find((item) => item.startsWith(`--${name}=`))?.split('=')[1]
 const home = process.env.DSH_HOME || path.join(os.homedir(), '.dsh')
@@ -274,6 +275,10 @@ function main() {
     process.exit(1)
   }
 
+  // 角色落位规则：一个会话属于谁，看它会话头里的 cwd 归哪个角色认领。
+  const index = readIndexSync(process.env)
+  const includeUnbound = process.argv.includes('--include-unbound')
+
   const library = {
     entries: [
       ...readEntriesSync(persona, 'user').map((text) => ({ text, hash: `user-${text.length}` })),
@@ -326,6 +331,11 @@ function main() {
   const allMessages = []
   for (const item of dirs.slice(0, limit)) {
     const events = decodeSession(item.file)
+    // 只收**这个角色认领的**会话：跨角色/未绑定工作区的会话测的是别人的记忆。
+    // （需要放宽时加 --include-unbound）
+    const headerCwd = events.find((event) => event?.type === 'session')?.cwd
+    const owner = headerCwd ? resolvePersonaForCwd(index, headerCwd) : undefined
+    if (owner?.id !== persona && !includeUnbound) continue
     allMessages.push(...collectUserMessages(events, item.session))
     for (const candidate of scanEvents(events, item.session)) {
       const recalledSlugs = recallByTurn.get(`${candidate.sessionId}#${candidate.turn}`) ?? []
