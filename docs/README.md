@@ -12,6 +12,7 @@
 | [reference-memory-systems.md](reference-memory-systems.md) | **别人怎么解决同样的问题**：mem0 / Letta / Graphiti / LangMem / Hermes / DSH 生态三家，附我们现状与可借鉴项 |
 | [benchmark.md](benchmark.md) | 检索质量怎么量：probe 14 题、LongMemEval 60 题、参数扫描结论 |
 | [compatibility.md](compatibility.md) | DSH 升级后哪些接口变了、怎么复查 |
+| [pitfalls.md](pitfalls.md) | 踩坑清单：每条都带现象、根因、修法与防复发的测试 |
 | [status.md](status.md) | 当前状态与最近一次体检结论 |
 
 ## 历史（解释来路，不是现役做法）
