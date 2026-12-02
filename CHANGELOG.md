@@ -2,9 +2,16 @@
 
 ## 0.61.2
 
-0.61.2：整理轮失败能看懂了（finishReason 与分片计数）
+整理轮 12-02 15:12 又失败一次（`empty-output`），同时修掉两处**诊断缺陷**。
 
-- 待补
+- `finishReason` 是对象（`{kind:'stop'}`），被 `String()` 写成 `"[object Object]"` →
+  新增 `describeFinish()`，取 `kind`/`reason`/`type`，取不到再 JSON 化；
+- 失败记录新增 `chunkTypes`（各类分片计数）、`entries`、`maxTokens`：
+  一眼分出“一条 text 都没收到”（路由/超时）与“收到了但解析不动”（截断）。
+
+失败发生在 **69 条 / 4544 字**、`maxTokens` 已放大到 8000 的档上；下次失败时 `chunkTypes` 会说话。
+
+测试 312 项（新增 2 条：finish 对象展平、未知对象不出现 `[object Object]`）。
 
 ## 0.61.1
 
