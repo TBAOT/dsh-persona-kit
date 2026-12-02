@@ -88,7 +88,7 @@ test('a slice too big for one call is consolidated in batches instead of failing
     // 第一次调用是复盘（ops 为空），后面才是整理轮——应当分成两批，每批 ≤45 条。
     const consolidations = host.calls.filter((call) => call.size > 0)
     assert.ok(consolidations.length >= 2, `条目太多时应当分批，实际调用 ${consolidations.length} 次`)
-    assert.ok(consolidations.every((call) => call.size <= 45), '每一批都不能超过 35 条这一档')
+    assert.ok(consolidations.every((call) => call.size <= 20), '每一批都不能超过 20 条这一档')
 
     const metrics = (await readFile(path.join(home, 'personas', 'tester', 'review', 'metrics.jsonl'), 'utf8'))
       .trim()
@@ -96,7 +96,7 @@ test('a slice too big for one call is consolidated in batches instead of failing
       .map((line) => JSON.parse(line))
     const written = metrics.find((row) => row.kind === 'consolidate' && row.status === 'written')
     assert.ok(written, `整理应当成功，实际记录：${JSON.stringify(metrics.filter((row) => row.kind === 'consolidate'))}`)
-    assert.equal(metrics.filter((row) => row.kind === 'consolidate' && row.status === 'batch').length, 2, '两批都要留痕')
+    assert.equal(metrics.filter((row) => row.kind === 'consolidate' && row.status === 'batch').length >= 2, true, '每一批都要留痕')
 
     const after = (await readFile(file, 'utf8')).split('\n').filter((line) => line.startsWith('第'))
     assert.ok(after.length < entries.length, '整理后条数要变少')
