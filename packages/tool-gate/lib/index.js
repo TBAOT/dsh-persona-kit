@@ -1,18 +1,25 @@
 /**
- * 工具输出闸门（通用原语）：在工具结果进入模型上下文之前，把"大而一次性"的输出压成
- * 头 + 尾 + 一句说明。原文落盘，需要细节时按路径读。
+ * dsh-tool-gate —— 在工具结果进入模型上下文之前，把"大而一次性"的输出压成 头 + 尾 + 说明。
  *
- * 为什么在这里做：DSH 的 `tools/post-execute` 是瀑布钩子（Accept / replace / enrich / block），
- * 我们已经是插件，不需要外部进程或 MCP。
+ * 为什么是独立插件：它约束的是**所有角色、所有工具**的上下文成本，与记忆无关。
+ * 塞进记忆插件会形成隐式耦合（关记忆=关闸门），也让人分不清哪个开关管什么。
  *
  * 两种模式：
- *   - 度量（measure）：只统计"如果压能省多少"，原样放行（零风险，默认）；
- *   - 压缩（compress）：真的换成压缩后的 content（需把 toolGateMaxChars 设 > 0）。
+ *   - maxChars = 0（默认）：只度量，原样放行，把"本来能省多少"写进日志；
+ *   - maxChars > 0：真的压缩，原文先落盘，落盘失败就放弃压缩。
+ *
+ * 数据目录：~/.dsh/tool-gate/
+ *   outputs/<时间>-<会话8>-<hash8>.txt   被压缩的原文
+ *   log.jsonl                            每次压缩/度量的记录
  */
 import { createHash } from 'node:crypto'
 import { mkdir, writeFile } from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
+
+export const name = 'tool-gate'
+/** 挂了 tools 服务的插件才有意义；没有就不启用（老宿主不会因此报错）。 */
+export const inject = []
 
 export const DEFAULT_THRESHOLD = 8000
 export const DEFAULT_HEAD = 3000
@@ -21,6 +28,8 @@ export const DEFAULT_TAIL = 1500
 export const RISKY = /\b(?:TypeError|ReferenceError|AssertionError|SyntaxError|RangeError)\b|Traceback|ELIFECYCLE|exit code: 1|✖|FAIL /
 /** 这些工具的结果不压：本身是判据或结构化查询，截断会破坏语义。 */
 export const DEFAULT_EXCLUDE = ['memory', 'memory_lookup', 'skill', 'ask_user_question']
+
+export const gateDir = (env = process.env) => path.join(env.DSH_HOME || path.join(os.homedir(), '.dsh'), 'tool-gate')
 
 /** 把一段文本压成 头 + 尾 + 说明。返回 null 表示不需要压。 */
 export function compressText(text, { threshold = DEFAULT_THRESHOLD, head = DEFAULT_HEAD, tail = DEFAULT_TAIL, note = '' } = {}) {
@@ -51,24 +60,19 @@ export function textOfContent(content) {
     .join('')
 }
 
-export function dumpPath(persona, session, text, env = process.env) {
-  const home = env.DSH_HOME || path.join(os.homedir(), '.dsh')
+export function dumpPath(session, text, env = process.env) {
   const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')
   const hash = createHash('sha1').update(String(text ?? '')).digest('hex').slice(0, 8)
   const sessionPart = String(session ?? 'nosession').replace(/^session-/, '').slice(0, 8)
-  return path.join(home, 'personas', persona, 'review', 'tool-output', `${stamp}-${sessionPart}-${hash}.txt`)
+  return path.join(gateDir(env), 'outputs', `${stamp}-${sessionPart}-${hash}.txt`)
 }
 
 /**
  * 注册瀑布监听。
- * @param {object} ctx Cordis 上下文
- * @param {object} options
- *   persona / measure（默认 true）/ maxChars（0=不压）/ head / tail / exclude / logger
  * @returns {() => void} 注销函数
  */
 export function installToolGate(ctx, options = {}) {
   const {
-    persona = 'default',
     measure = true,
     maxChars = 0,
     head = DEFAULT_HEAD,
@@ -92,10 +96,12 @@ export function installToolGate(ctx, options = {}) {
       const threshold = maxChars > 0 ? maxChars : DEFAULT_THRESHOLD
       if (!shouldCompress({ text, toolName, isError: false, threshold, exclude })) return decision
 
-      const file = dumpPath(typeof persona === 'function' ? persona(exec) : persona, exec?.agent?.id, text, env)
-      if (measure && maxChars <= 0) {
+      const session = exec?.agent?.id ?? null
+      const file = dumpPath(session, text, env)
+
+      if (maxChars <= 0 || measure === 'measure-only') {
         // 度量模式：只记账，不改内容（零风险）。
-        await record(env, { persona: typeof persona === 'function' ? persona(exec) : persona, tool: toolName, session: exec?.agent?.id ?? null, before: text.length, after: text.length, saved: 0, path: null, mode: 'measure' }, logger)
+        await record(env, { tool: toolName, session, before: text.length, after: text.length, saved: 0, path: null, mode: 'measure' }, logger)
         return decision
       }
 
@@ -104,15 +110,15 @@ export function installToolGate(ctx, options = {}) {
         await mkdir(path.dirname(file), { recursive: true })
         await writeFile(file, text, 'utf8')
       } catch (error) {
-        logger?.warn?.(`[dsh-persona-kit] 工具输出落盘失败，已跳过压缩：${error instanceof Error ? error.message : String(error)}`)
+        logger?.warn?.(`[dsh-tool-gate] 落盘失败，已跳过压缩：${error instanceof Error ? error.message : String(error)}`)
         return decision
       }
       const compressed = compressText(text, { threshold, head, tail, note: file })
       if (!compressed) return decision
-      await record(env, { persona: typeof persona === 'function' ? persona(exec) : persona, tool: toolName, session: exec?.agent?.id ?? null, before: text.length, after: compressed.length, saved: text.length - compressed.length, path: file, mode: 'compress' }, logger)
+      await record(env, { tool: toolName, session, before: text.length, after: compressed.length, saved: text.length - compressed.length, path: file, mode: 'compress' }, logger)
       return { kind: 'accept', content: [{ type: 'text', text: compressed }] }
     } catch (error) {
-      logger?.warn?.(`[dsh-persona-kit] 工具闸门异常，已放行：${error instanceof Error ? error.message : String(error)}`)
+      logger?.warn?.(`[dsh-tool-gate] 闸门异常，已放行：${error instanceof Error ? error.message : String(error)}`)
       return decision
     }
   })
@@ -121,16 +127,15 @@ export function installToolGate(ctx, options = {}) {
 
 async function record(env, row, logger) {
   try {
-    const home = env.DSH_HOME || path.join(os.homedir(), '.dsh')
-    const file = path.join(home, 'personas', row.persona, 'review', 'tool-gate.jsonl')
+    const file = path.join(gateDir(env), 'log.jsonl')
     await mkdir(path.dirname(file), { recursive: true })
     await writeFile(file, `${JSON.stringify({ at: new Date().toISOString(), ...row })}\n`, { encoding: 'utf8', flag: 'a' })
   } catch (error) {
-    logger?.warn?.(`[dsh-persona-kit] 工具闸门记账失败：${error instanceof Error ? error.message : String(error)}`)
+    logger?.warn?.(`[dsh-tool-gate] 记账失败：${error instanceof Error ? error.message : String(error)}`)
   }
 }
 
-/** 汇总 tool-gate.jsonl：压了多少条、省了多少字符（给 health 用）。 */
+/** 汇总日志：压了多少条、省了多少字符。 */
 export function summarizeGate(rows = []) {
   let compressed = 0
   let measured = 0
@@ -144,4 +149,20 @@ export function summarizeGate(rows = []) {
     }
   }
   return { compressed, measured, saved }
+}
+
+export function apply(ctx, config = {}) {
+  const maxChars = Math.max(0, Number(config.maxChars ?? 0))
+  const head = Math.max(200, Number(config.head ?? DEFAULT_HEAD))
+  const tail = Math.max(100, Number(config.tail ?? DEFAULT_TAIL))
+  const exclude = Array.isArray(config.exclude) ? config.exclude.map(String) : DEFAULT_EXCLUDE
+  try {
+    ctx.effect(() =>
+      installToolGate(ctx, { maxChars, head, tail, exclude, logger: ctx.logger }),
+    )
+  } catch (error) {
+    // 闸门只是省 token：它自己坏了绝不能让宿主起不来。
+    ctx.logger?.warn?.(`[dsh-tool-gate] 初始化失败，已停用：${error instanceof Error ? error.message : String(error)}`)
+  }
+  return { maxChars, head, tail }
 }

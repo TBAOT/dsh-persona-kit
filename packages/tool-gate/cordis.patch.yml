@@ -1,0 +1,9 @@
+# dsh-tool-gate 的挂载补丁：不要手改。
+- insert:
+    - id: "tool-gate"
+      name: "dsh-tool-gate"
+      config:
+        # 0 = 只度量（记账、不改输出）；设成 8000 之类才真正压缩。
+        maxChars: 0
+        head: 3000
+        tail: 1500
