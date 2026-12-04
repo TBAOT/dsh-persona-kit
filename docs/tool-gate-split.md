@@ -1,5 +1,13 @@
 # 为什么"工具输出闸门"是独立插件
 
+> **结局（2026-12-04）：已卸载并删除。** 实测闸门只省约 0.3% 的 token
+> （平台自带 `tool-result-pruner` 已经在做同一件事，触发条件更准），
+> 降成本真正的杠杆是 `/compact`（单步 652K→25.9K）与减步数。
+> 卸载步骤：从 profile 的 bundles/dependencies 移除 → 删掉残留 junction →
+> 源码与数据移入 `~/.dsh/trash/2026-12-04-16-07-00-dsh-tool-gate/`。
+> 远端仓库 <https://github.com/TBAOT/dsh-tool-gate> 仍在（未删）。
+> 下文保留当时的拆分理由，作为「该拆就得拆」的记录。
+
 `dsh-tool-gate` 从 `dsh-persona-kit` 里拆出来，原因不是洁癖，是**职责与开关**：
 
 > 它现在住在一个**独立仓库**里：<https://github.com/TBAOT/dsh-tool-gate>
