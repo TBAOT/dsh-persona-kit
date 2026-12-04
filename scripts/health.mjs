@@ -15,6 +15,7 @@ import path from 'node:path'
 import { summarizeMetrics, formatHealth } from '../lib/health.js'
 import { readCompatSync } from '../lib/compat.js'
 import { collectStats, formatExtractionLine } from '../lib/extract.js'
+import { summarizeGate } from '../lib/toolgate.js'
 import { storeStatsSync } from '../lib/store.js'
 import { listTopicsCached, renderTopicIndex } from '../lib/topics.js'
 
@@ -67,6 +68,27 @@ for (const persona of personas) {
     `   库：主题 ${indexed}/${topics.length} 可见（按默认 6000 字符）· meta ${Math.round(store.bytes / 1024)} KB` +
       `（active ${store.active} / 失效 ${store.inactive} / 归档 ${store.archived}）`,
   )
+  // 工具闸门：只度量时不改行为，但要让人看见"本来能省多少"。
+  const gateFile = path.join(DSH_HOME, 'personas', persona, 'review', 'tool-gate.jsonl')
+  if (existsSync(gateFile)) {
+    const rows = readFileSync(gateFile, 'utf8')
+      .trim()
+      .split('\n')
+      .map((line) => {
+        try {
+          return JSON.parse(line)
+        } catch {
+          return null
+        }
+      })
+      .filter(Boolean)
+    const gate = summarizeGate(rows)
+    console.log(
+      `   工具闸门：已压 ${gate.compressed} 条（省 ${(gate.saved / 1e3).toFixed(0)}K 字符）· 仅度量 ${gate.measured} 条${
+        gate.compressed === 0 && gate.measured > 0 ? '（compression 未开启，符合预期）' : ''
+      }`,
+    )
+  }
   if (summary.verdict === 'unverified') {
     unverified += 1
     console.log('   注意：窗口内每条都记成 unknown——这是指标归属缺陷（0.8.4 及更早没有按 turn 记录），',
