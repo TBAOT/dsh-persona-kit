@@ -2,8 +2,11 @@
 
 `dsh-tool-gate` 从 `dsh-persona-kit` 里拆出来，原因不是洁癖，是**职责与开关**：
 
-> 它现在住在一个**独立文件夹**里：`C:\A\work\优质项目\dsh-tool-gate\`（自己的 `package.json`、自己的测试、自己的版本号）。
+> 它现在住在一个**独立仓库**里：<https://github.com/TBAOT/dsh-tool-gate>
+> （本地 `C:\A\work\优质项目\dsh-tool-gate\`，自己的 `package.json`、自己的测试、自己的版本号与 release）。
 > 本仓库不再包含它，也不再一起发版。
+>
+> 安装：`dsh plugin install "link:C:\A\work\优质项目\dsh-tool-gate"`
 
 | | 记忆插件 | 工具闸门 |
 |---|---|---|
