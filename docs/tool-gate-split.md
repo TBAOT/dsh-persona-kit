@@ -5,7 +5,8 @@
 > 降成本真正的杠杆是 `/compact`（单步 652K→25.9K）与减步数。
 > 卸载步骤：从 profile 的 bundles/dependencies 移除 → 删掉残留 junction →
 > 源码与数据移入 `~/.dsh/trash/2026-12-04-16-07-00-dsh-tool-gate/`。
-> 远端仓库 <https://github.com/TBAOT/dsh-tool-gate> 仍在（未删）。
+> 远端仓库 <https://github.com/TBAOT/dsh-tool-gate> 已一并删除（2026-12-04，`gh repo delete`），
+> 完整 git 历史还在 trash 里那份 `repo/` 中，要重建可直接 `git push` 回去。
 > 下文保留当时的拆分理由，作为「该拆就得拆」的记录。
 
 `dsh-tool-gate` 从 `dsh-persona-kit` 里拆出来，原因不是洁癖，是**职责与开关**：
