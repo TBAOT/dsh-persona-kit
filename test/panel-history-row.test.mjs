@@ -81,7 +81,8 @@ async function renderHistory(seed) {
 
 const records = [
   { hash: 'aaaa1111', status: 'removed', preview: '要的是「无用内容彻底抛弃」：仅归档不算终点', invalidAt: '2026-12-05T09:00:00Z' },
-  { hash: 'bbbb2222', status: 'superseded', preview: '被顶替的旧口径', invalidAt: '2026-12-04T09:00:00Z' },
+  { hash: 'bbbb2222', status: 'superseded', preview: '被顶替的旧口径', invalidAt: '2026-12-04T09:00:00Z', supersededBy: 'cccc3333' },
+  { hash: 'cccc3333', status: 'active', preview: '到了有效期的一条', expiresAt: '2026-11-01' },
 ]
 
 test('失效记录的正文本身就是入口，不再另设「查看」按钮', async () => {
@@ -95,14 +96,16 @@ test('失效记录的正文本身就是入口，不再另设「查看」按钮',
   assert.ok(text(openers[0]).startsWith('要的是'), '正文要显示记录原文，而不是 hash')
 })
 
-test('状态是整词且不可点，不会被 flex 挤成「已…」', async () => {
+test('状态只在「被推翻/到期」时出现，删除不写（这屏全是它）', async () => {
   const nodes = await renderHistory({ history: records })
   const statuses = nodes.filter((node) => String(node.props.className ?? '') === 'dp-fact-status')
-  assert.deepEqual(statuses.map(text), ['已删除', '已被推翻'], '状态要显示整词')
+  assert.deepEqual(statuses.map(text), ['已被推翻', '已到期'], '只标例外：被推翻、到期；删除是常态不写')
   for (const status of statuses) {
     assert.equal(status.type, 'span', '状态不该是按钮：它只说明这是什么记录')
     assert.equal(status.props.onClick, undefined, '状态不该可点')
   }
+  const all = nodes.filter((node) => node.type === 'span' || node.type === 'button').map(text).join('')
+  assert.ok(!all.includes('已删除'), '整屏都是删除，写着等于没说')
 })
 
 test('主题库的 slug 已经能点开，不再另设「打开」按钮', async () => {
