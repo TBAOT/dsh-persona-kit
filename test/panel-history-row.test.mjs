@@ -108,6 +108,22 @@ test('状态只在「被推翻/到期」时出现，删除不写（这屏全是�
   assert.ok(!all.includes('已删除'), '整屏都是删除，写着等于没说')
 })
 
+test('记录详情里的时间给人看，删掉的条目不再提「有效期至」', async () => {
+  const removed = await renderHistory({
+    view: 'history',
+    historyView: records[0],
+  })
+  const meta = removed.filter((node) => String(node.props.className ?? '') === 'dp-topic-meta').map(text).join(' ')
+  assert.ok(meta.includes('失效于 2026-12-05 09:00'), `时间要截到分钟，实际：${meta}`)
+  assert.ok(!meta.includes('T09:00'), '不要再把人读不了的 ISO 直接放上去')
+  assert.ok(!meta.includes('有效期至'), '已经删掉的条目提"有效期至 2027"会让人以为它还有效')
+
+  const expired = await renderHistory({ view: 'history', historyView: records[2] })
+  const meta2 = expired.filter((node) => String(node.props.className ?? '') === 'dp-topic-meta').map(text).join(' ')
+  assert.ok(meta2.includes('有效期至 2026-11-01'), `还在用的过期条目要说清哪天起不再注入，实际：${meta2}`)
+  assert.ok(!meta2.includes('失效于'), '它还活着，只是到期了')
+})
+
 test('主题库的 slug 已经能点开，不再另设「打开」按钮', async () => {
   const nodes = await renderHistory({
     view: 'topics',
