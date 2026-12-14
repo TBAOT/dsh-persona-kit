@@ -1,0 +1,45 @@
+# DSH 0.3.0 升级核对（2026-12-14）
+
+本机在跑 **0.2.2-rc.5**；GitHub 上最新是 **dsh-v0.3.0-rc.2**（2026-12-14T08:36Z 发布）。
+中间跨 7 个版本：`0.2.3-alpha.1–4`、`0.3.0-alpha.1`、`0.3.0-rc.1`、`0.3.0-rc.2`，
+官方升级指南共 **83 篇**（`docs/upgrade-guide/v<版本>/<条目>/guide.zh.md`）。
+
+核对方式：把这 83 篇中文指南全量抓到本地，按本插件真正用到的接缝逐条搜索命中，
+再对命中项读原文判断影响。**结论：没有必须改的破坏性变更。**
+
+## 一、我们碰的接缝 × 命中情况
+
+| 接缝（本插件用到的） | 相关指南 | 影响 |
+|---|---|---|
+| `ctx.tools.register()`（工具 `memory` / `memory_lookup`） | `tool-registry-roots` | 无。我们的工具已按新契约声明 `output: { schema, render }` + `execute()` 返回 JSON 值（0.2.2-rc.5 起就要求） |
+| `ctx.systemPrompt.section()` | — | 无。0.3.0 文档仍为 `section(section): () => void` |
+| `ctx.systemPrompt.context()`（`persona:recall` / `persona:due`） | `working-directory-context-plugin` | 无。该指南只把「当前工作目录」那一行换到新插件，运行时上下文 API 本身没动 |
+| 客户端 React 组件（面板） | `react-19-client-runtime` | 无。我们不打包 React 副本；`useRef(null)` 已符合 React 19（必须传参）；无 `ReactDOM.render` / `findDOMNode` / 字符串 ref / `defaultProps` |
+| 客户端包导入 | `client-packages-dynamic-plugins` | 无。我们不 import `ui-slots` / `ui-primitives` / `ui-dockkit`，只经 `ctx.slots` 注册；`dsh.client.inject` 里那个 `ui-layout` 不在被改的三个包里 |
+| Slot 注册（`sidebar.panellist` / `main` / `conversation.view` / `conversation.chat.turnTail`） | `slot-class-name-props`、`hoc-slot-children-outlet`、`theme-standard-prop`、`responsive-standard-props` | 无。被改的是 `contextMenu.button`、`conversation.hero.brand.mark` 两个槽与手工构造 props 的写法；我们的样式都在自己类名前缀内，不跨 hoc 层写选择器 |
+| bundle 行加载哪份包 | `bundle-row-package-selection` | 无。本插件不声明任何 `@deepseek-ai/*` 依赖，加载源不受该规则影响 |
+| 事件 `agent/pre-step`、`agent/turn-stopping`、`session/event`、`agent/disposed` | — | 83 篇里没有一条提到它们 |
+| `ctx.get('agentDefaultModel')`、`ctx.get('skills')` | — | 无相关条目 |
+| 错误码分类 | `invalid-tool-arguments-code` | 无。我们原样保存 `finishReason`，不按 `MALFORMED_RESPONSE` 分支 |
+| 撤回 / rewind | `client-ui-rewind-removed` | 无。从未使用 |
+
+## 二、两条「建议跟进」（不阻塞升级）
+
+1. **客户端包写法**：DSH 推荐 `@deepseek-ai/dsh-client-ui-*/client` 子路径（包根在浏览器仍兼容）。
+   我们现在只有 `dsh.client.inject: ["@deepseek-ai/dsh-client-ui-layout"]`，靠模块表按包名解析，
+   升级后若控制台报解析失败，第一条排查就是改成 `/client` 写法。
+2. **`testedAgainst`**：现在是 `0.2.2-rc.5`。真机验完再改成 `0.3.0-rc.2`，并把 `engines.dsh` 保持 `>=0.2.2-rc.1`（0.3.0 满足）。
+
+## 三、升级后验收（四步，缺一步都不算过）
+
+1. `node scripts/doctor.mjs` —— 版本行应显示 0.3.0-rc.2，接缝齐全、插件初始化不抛错；
+2. `node --test` —— 全绿（当前 341 项）；
+3. 真机一轮：发一条会触发记忆的话，确认注入块、复盘写入、`memory` 工具调用都还在（读 `review/metrics.jsonl` 最新一行）；
+4. 面板 Ctrl+R：四个页签能开、逐条视图可编辑、失效记录行仍是「正文可点」。
+   客户端调新宿主路由前先读 `/ping`，版本低就提示「关开插件」。
+
+## 四、证据
+
+- release 列表：`api.github.com/repos/deepseek-ai/deepseek-harness/releases`（默认分支 `master`）；
+- 指南根目录：`docs/upgrade-guide/`，本次核对范围 `v0.2.3-alpha.1` … `v0.3.0-rc.2`；
+- 本地抓取件：`%TEMP%\dsh-measure\guides\`（83 篇，含 `guide.zh.md`）。
