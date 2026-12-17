@@ -34,7 +34,7 @@ test('saving from the panel keeps resources that the panel does not manage', () 
   assert.equal(after.resources[0].path, 'C:/x')
 })
 
-test('scanning a directory lists one level and counts files inside subdirectories', async () => {
+test('scanning a directory counts files inside subdirectories recursively', async () => {
   const root = await mkdtemp(path.join(os.tmpdir(), 'dsh-resources-'))
   try {
     await writeFile(path.join(root, '00-机构.md'), 'x'.repeat(2048), 'utf8')
@@ -44,7 +44,10 @@ test('scanning a directory lists one level and counts files inside subdirectorie
     const scan = scanResourceRoot(root, { maxFiles: 1 })
     assert.equal(scan.files.length, 1)
     assert.equal(scan.dirs.length, 1)
-    assert.equal(scan.dirs[0].count, 1, '子目录只数直接文件，不下钻')
+    // 教案按课名套一层目录；只数直接文件会得出"15-教案 1 个文件"（2026-12-17 实测就错在这）。
+    assert.equal(scan.dirs[0].count, 2, '子目录要递归数，A课/逐字稿.md 也要算进去')
+    assert.equal(scan.total, 3)
+    assert.ok(scan.dirs[0].sample.includes('A课/'), '样例要让人看出下面还有课名目录')
     assert.equal(scan.truncated, true, '总数超过 maxFiles 要标记')
 
     const body = renderResourceMap({ path: root, title: '教研资料', hint: '教案与政策' }, scan)

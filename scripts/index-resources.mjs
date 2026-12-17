@@ -19,7 +19,24 @@ const arg = (name) => process.argv.find((item) => item.startsWith(`--${name}=`))
 const flag = (name) => process.argv.includes(`--${name}`)
 const MAX_CHARS = 4000
 
-/** 扫描一个目录：顶层文件 + 一级子目录（子目录内只数文件、举 3 个名字）。 */
+/** 一个子目录下（递归）有多少个文件：15-教案 里套着按课名的目录，只数一层会报"1 个文件"。 */
+export function countFilesDeep(dir) {
+  let entries = []
+  try {
+    entries = readdirSync(dir, { withFileTypes: true })
+  } catch {
+    return 0
+  }
+  let count = 0
+  for (const entry of entries) {
+    if (entry.name.startsWith('.') || entry.name === 'node_modules') continue
+    if (entry.isDirectory()) count += countFilesDeep(path.join(dir, entry.name))
+    else if (entry.isFile()) count += 1
+  }
+  return count
+}
+
+/** 扫描一个目录：顶层文件 + 一级子目录（子目录**递归**数文件、举 3 个直接子项名）。 */
 export function scanResourceRoot(root, { maxFiles = 80 } = {}) {
   const result = { files: [], dirs: [], total: 0, truncated: false }
   if (!existsSync(root)) return { ...result, missing: true }
@@ -35,19 +52,19 @@ export function scanResourceRoot(root, { maxFiles = 80 } = {}) {
     if (entry.isDirectory()) {
       let children = []
       try {
-        children = readdirSync(full, { withFileTypes: true }).filter((item) => !item.name.startsWith('.'))
+        children = readdirSync(full, { withFileTypes: true }).filter(
+          (item) => !item.name.startsWith('.') && item.name !== 'node_modules',
+        )
       } catch {
         children = []
       }
+      const count = countFilesDeep(full)
       result.dirs.push({
         name: entry.name,
-        count: children.filter((item) => item.isFile()).length,
-        sample: children
-          .filter((item) => item.isFile())
-          .slice(0, 3)
-          .map((item) => item.name),
+        count,
+        sample: children.slice(0, 3).map((item) => (item.isDirectory() ? `${item.name}/` : item.name)),
       })
-      result.total += children.filter((item) => item.isFile()).length
+      result.total += count
     } else if (entry.isFile()) {
       let size = 0
       try {
