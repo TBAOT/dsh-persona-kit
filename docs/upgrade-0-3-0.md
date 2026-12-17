@@ -43,3 +43,22 @@
 - release 列表：`api.github.com/repos/deepseek-ai/deepseek-harness/releases`（默认分支 `master`）；
 - 指南根目录：`docs/upgrade-guide/`，本次核对范围 `v0.2.3-alpha.1` … `v0.3.0-rc.2`；
 - 本地抓取件：`%TEMP%\dsh-measure\guides\`（83 篇，含 `guide.zh.md`）。
+
+## 五、升到 rc.2 之后的实测（2026-12-17）
+
+- 本机已跑 **0.3.0-rc.2**（`app.asar` 里 `dsh/package.json` 的 `dsh-desktop-runtime` 版本）。
+- `list_plugins`：`persona-memory / persona-review / persona-roster / persona-skills`、`workspace-roots`、`workbench` 全部 `fiberPhase: active`、`enabled: true`。
+- 复盘照常跑：`review/log.jsonl` 最后两条 2026-12-16 19:00、19:21（`ok: true`，写入 user 1 条、memory 1 条）。
+- 记忆照常注入：本轮开头那条注入块 2946 字符（session 事件 seq 28796）。
+- `node --test`：341 项全绿。
+- `dsh.testedAgainst` 由 `0.2.2-rc.5` 改为 `0.3.0-rc.2`。
+
+### 两个遗留
+
+1. `scripts/doctor.mjs` 的版本行现在会显示 0.2.2-rc.5 —— 它按 profile 依赖推断，而 profile 里仍钉着
+   `@deepseek-ai/dsh-experimental-session-search@0.2.2-rc.5`（旧的 registry 副本，非本次升级产生）。
+   该副本在 0.3.0 运行时里仍能加载（`optional-session-query-sqlite` 等行为 active），但属于"旧包跑在新宿主上"，
+   升级到 0.3.0 同版本或改用内置行之前应先确认。
+2. 下一次升级（0.3.0-rc.3，2026-12-16 发布）**没有 upgrade-guide 目录**（404），发布说明只有 CUA 默认启用与四条修复
+   （含"聊天模式启用插件时会额外带入非预期工具"）。这一版按无破坏性变更对待，但仍要跑四步验收。
+
