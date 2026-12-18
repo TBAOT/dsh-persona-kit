@@ -103,7 +103,7 @@
         "@deepseek-ai/dsh-client-ui-layout"
       ]
     },
-    "testedAgainst": "0.3.0-rc.2"
+    "testedAgainst": "0.3.0-rc.3"
   },
   "devDependencies": {
     "yaml": "^2.9.1"
