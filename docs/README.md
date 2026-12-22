@@ -16,6 +16,7 @@
 | [tool-gate-split.md](tool-gate-split.md) | 工具输出闸门为什么是独立插件、数据放哪、拆分怎么验证（该插件已于 2026-12-04 卸载删除，实测只值 0.3%） |
 | [pitfalls.md](pitfalls.md) | 踩坑清单：每条都带现象、根因、修法与防复发的测试 |
 | [status.md](status.md) | 当前状态与最近一次体检结论 |
+| [backlog.md](backlog.md) | 暂缓事项（带证据与触发条件）：向量/图、复盘降频、多工作区 scope、claim-key、总注入上限 |
 
 ## 历史（解释来路，不是现役做法）
 

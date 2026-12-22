@@ -67,6 +67,23 @@ test('a second write keeps the earlier reason instead of erasing it', async () =
   })
 })
 
+test('a later review can attach importance to an entry that already existed', async () => {
+  await withTempHome(async () => {
+    const content = '不改文字，只补重要性。'
+    await writeEntries('甲', 'memory', [content])
+    await refreshMeta('甲', { at: new Date().toISOString() })
+    assert.equal(readMetaSync('甲').entries[entryHash(content)].importance, undefined)
+
+    // 已存在的条目：旧的 before 分支不合并 importance，这个分会静默丢掉
+    // （2026-12-22 实测：92 条活跃里只有 9 条带分）。
+    await refreshMeta('甲', {
+      at: new Date(Date.now() + 1000).toISOString(),
+      reasons: { [entryHash(content)]: { importance: 4 } },
+    })
+    assert.equal(readMetaSync('甲').entries[entryHash(content)].importance, 4)
+  })
+})
+
 test('the review prompt demands why and apply for resident writes', () => {
   assert.match(REVIEW_SYSTEM_PROMPT, /`why`/, '提示里要要求 why')
   assert.match(REVIEW_SYSTEM_PROMPT, /`apply`/, '提示里要要求 apply')

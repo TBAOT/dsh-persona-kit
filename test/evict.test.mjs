@@ -3,7 +3,7 @@ import { existsSync, mkdtempSync, readFileSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import test from 'node:test'
-import { entryHash, readEntries, writeEntries } from '../lib/store.js'
+import { applyOperations, entryHash, evictCandidates, readEntries, writeEntries } from '../lib/store.js'
 import { evictEntry, listEvicted, restoreEntry } from '../lib/evict.js'
 import { listTopicsSync, topicsDir } from '../lib/topics.js'
 
@@ -61,4 +61,29 @@ test('evicting by an unknown hash changes nothing', async () => {
     const after = readFileSync(path.join(process.env.DSH_HOME, 'personas', '甲', 'memory', 'memory.md'), 'utf8')
     assert.equal(after, before)
   })
+})
+
+test('evictCandidates: only the notes tier offers victims; the user tier never does', () => {
+  const meta = {
+    entries: {
+      [entryHash('旧笔记')]: { target: 'memory', createdAt: '2026-12-01T00:00:00.000Z' },
+      [entryHash('旧偏好')]: { target: 'user', createdAt: '2026-01-01T00:00:00.000Z' },
+    },
+  }
+  assert.deepEqual(evictCandidates('user', ['旧偏好'], meta), [], '画像档偏好停用不等于失效，不能自动移出')
+  assert.equal(evictCandidates('memory', ['旧笔记'], meta).length, 1, '笔记档仍是可移出的')
+})
+
+test('a full user-profile tier redirects the new entry instead of evicting an old preference', () => {
+  const entries = ['每天六点前发日报']
+  const out = applyOperations(['每天六点前发日报'], [{ action: 'add', content: '别在句尾写反问句' }], 10, {
+    routeThreshold: 0.5,
+    entryMaxChars: 120,
+    addOverflow: 'evict',
+    candidates: evictCandidates('user', entries, {}),
+  })
+  assert.equal(out.ok, true)
+  assert.equal(out.evicted.length, 0, '画像档不许自动移出')
+  assert.equal(out.redirects.length, 1, '新内容应改道主题，而不是抢画像的位置')
+  assert.deepEqual(out.entries, entries, '原画像条目不被动')
 })
