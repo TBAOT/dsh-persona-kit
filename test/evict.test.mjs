@@ -87,3 +87,22 @@ test('a full user-profile tier redirects the new entry instead of evicting an ol
   assert.equal(out.redirects.length, 1, '新内容应改道主题，而不是抢画像的位置')
   assert.deepEqual(out.entries, entries, '原画像条目不被动')
 })
+
+test('evictCandidates never offers importance 4–5 entries and prefers low importance', () => {
+  const meta = {
+    entries: {
+      [entryHash('a')]: { target: 'memory', createdAt: '2026-01-01T00:00:00Z', importance: 5 },
+      [entryHash('b')]: { target: 'memory', createdAt: '2020-01-01T00:00:00Z' },
+      [entryHash('c')]: { target: 'memory', createdAt: '2025-01-01T00:00:00Z', importance: 2 },
+    },
+  }
+  const list = evictCandidates('memory', ['a', 'b', 'c'], meta)
+  assert.equal(list.some((item) => item.text === 'a'), false, '5 分判据不能被自动移出')
+  assert.equal(list[0].text, 'b', '没打分（最低）的先于 2 分')
+  assert.deepEqual(list.map((item) => item.text), ['b', 'c'])
+})
+
+test('when every candidate is importance 4–5 there is no eviction victim', () => {
+  const meta = { entries: { [entryHash('a')]: { target: 'memory', createdAt: '2020-01-01T00:00:00Z', importance: 4 } } }
+  assert.deepEqual(evictCandidates('memory', ['a'], meta), [])
+})

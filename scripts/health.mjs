@@ -15,7 +15,7 @@ import path from 'node:path'
 import { summarizeMetrics, formatHealth } from '../lib/health.js'
 import { readCompatSync } from '../lib/compat.js'
 import { collectStats, formatExtractionLine } from '../lib/extract.js'
-import { storeStatsSync } from '../lib/store.js'
+import { readEntriesSync, readMetaSync, storeStatsSync, totalChars, visibleEntries } from '../lib/store.js'
 import { listTopicsCached, renderTopicIndex } from '../lib/topics.js'
 
 const DSH_HOME = process.env.DSH_HOME || path.join(os.homedir(), '.dsh')
@@ -66,6 +66,20 @@ for (const persona of personas) {
   console.log(
     `   库：主题 ${indexed}/${topics.length} 可见（按默认 6000 字符）· meta ${Math.round(store.bytes / 1024)} KB` +
       `（active ${store.active} / 失效 ${store.inactive} / 归档 ${store.archived}）`,
+  )
+  // 注入基线：每轮提示词里「记忆」占了多少字 = 常驻 + 主题索引 + 近 N 轮召回均值（只统计，不改行为）。
+  const userVisible = visibleEntries(readEntriesSync(persona, 'user'), readMetaSync(persona))
+  const memoryVisible = visibleEntries(readEntriesSync(persona, 'memory'), readMetaSync(persona))
+  const indexChars = renderTopicIndex(topics, 6000).length
+  const recallSamples = rows
+    .slice(-windowSize)
+    .map((row) => Number(row?.recall?.chars ?? row?.recallChars ?? 0))
+    .filter((n) => n > 0)
+  const avgRecall = recallSamples.length ? Math.round(recallSamples.reduce((sum, n) => sum + n, 0) / recallSamples.length) : 0
+  const residentChars = totalChars(userVisible) + totalChars(memoryVisible)
+  console.log(
+    `   注入基线：常驻 ${residentChars} 字（画像 ${totalChars(userVisible)}＋笔记 ${totalChars(memoryVisible)}）` +
+      `＋主题索引 ${indexChars} 字＋近 ${windowSize} 轮召回均值 ${avgRecall} 字 ≈ 每轮 ${residentChars + indexChars + avgRecall} 字`,
   )
   if (summary.verdict === 'unverified') {
     unverified += 1
