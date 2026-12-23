@@ -18,6 +18,7 @@
 | [status.md](status.md) | 当前状态与最近一次体检结论 |
 | [backlog.md](backlog.md) | 暂缓事项（带证据与触发条件）：向量/图、复盘降频、多工作区 scope、claim-key、总注入上限 |
 | [eval-answer-level.md](eval-answer-level.md) | 答案级评测：四类题、判分、有/无记忆两条件怎么跑（S1） |
+| [eval-baseline.md](eval-baseline.md) | 答案级首轮基线（2026-12-23）：有/无记忆各 12 题判定与查出的三个问题 |
 
 ## 历史（解释来路，不是现役做法）
 
