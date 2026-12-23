@@ -62,11 +62,14 @@
 2. 下一次升级（0.3.0-rc.3，2026-12-16 发布）**没有 upgrade-guide 目录**（404），发布说明只有 CUA 默认启用与四条修复
    （含"聊天模式启用插件时会额外带入非预期工具"）。这一版按无破坏性变更对待，但仍要跑四步验收。
 
-## 六、0.3.0-rc.4（2026-12-17 发布）
+## 六、0.3.0-rc.4（2026-12-17 发布；2026-12-23 实测）
 
 - 仍**没有 upgrade-guide 目录**（404）。
 - 发布说明只有一条：Bash 工具执行时省略 `description` 也能运行（参数兼容性放宽）。
-- 本机当前：`0.3.0-rc.3`（doctor：插件 0.68.2、接缝齐全、初始化 4 ms；本轮 persona 注入正常）。
-- `dsh.testedAgainst` 升到 `0.3.0-rc.3`；rc.4 装上后按四步验收再改。
+- 最新版核对：npm `latest` 为 `0.3.0-rc.4`；GitHub 最新 release 为 `dsh-v0.3.0-rc.4`（2026-12-17T11:51:53Z）。
+- 本机当前：`0.3.0-rc.4`（`cordis_inspect` 的 Host `Runtime.getVersion`）。
+- `list_plugins`：`persona-memory / persona-review / persona-roster / persona-skills` 全部 `enabled: true`、`fiberPhase: active`；`workspace-roots` 也 active，且实时 Slots 中 `dsh-workspace-roots/files` 已挂载（active: true）。
+- 实机功能：2026-12-23 调用 `memory_lookup`，正常返回带日期的主题片段；`node scripts/doctor.mjs` 报插件 0.68.3、接缝齐全、初始化 3 ms（版本行仍按 profile 旧依赖显示 0.2.2-rc.5，见上文遗留 1）。
+- `pnpm run verify`：345 项全绿；`dsh.testedAgainst` 升到 `0.3.0-rc.4`（`engines.dsh` 范围本已覆盖）。
 
 

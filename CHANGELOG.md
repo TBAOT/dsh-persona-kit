@@ -1,5 +1,13 @@
 # 变更日志
 
+## 0.68.4
+
+0.68.4：会话内作废覆盖层（S3）+ 可见性统一（S4）
+
+- **同会话旧事实撤回**：快照冻结在首步，以前只有「本会话新写入」块、没有「作废」——一条事实被删/改后，系统提示词里旧文本还在、新文本又在新增块里。现在 `persona:user` / `persona:memory` 只渲染仍有效的快照条目；`snapshotDiff` 算出 gone，并新增「本会话已作废（不要再当作事实）」块（带原因：已删除/已被新说法取代/已过期）；测试 `test/in-session-invalidation.test.mjs`。
+- **归档/移出主题不再进自动召回与 lookup**：`memory.js` 与 `lookup.js` 的主题过滤都加上 `!isArchiveTopic`；`memory_lookup` 查常驻改走 `visibleEntries`（过期/已删除的常驻不再返回）；测试 `test/visibility-unified.test.mjs`。
+- 档案/面板不变：归档主题仍可在面板/文件里看、可搬回。
+
 ## 0.68.3
 
 0.68.3：地基两修 + 台账（小步计划 S0）

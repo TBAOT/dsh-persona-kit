@@ -1,6 +1,6 @@
 {
   "name": "dsh-persona-kit",
-  "version": "0.68.3",
+  "version": "0.68.4",
   "description": "Multi-persona memory for DeepSeek Harness: two-tier persona memory (user profile + agent notes) with per-turn review. 多个角色各自独立的长期记忆。",
   "type": "module",
   "main": "lib/memory.js",
@@ -103,7 +103,7 @@
         "@deepseek-ai/dsh-client-ui-layout"
       ]
     },
-    "testedAgainst": "0.3.0-rc.3"
+    "testedAgainst": "0.3.0-rc.4"
   },
   "devDependencies": {
     "yaml": "^2.9.1"
